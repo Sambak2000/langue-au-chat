@@ -255,8 +255,8 @@ ol.hist li span:last-child{color:var(--muted);font-variant-numeric:tabular-nums;
         <ul>
           <li>Chacun son tour, on ajoute une lettre. Les lettres doivent former le début d'un pays.</li>
           <li>Celui qui donne la lettre qui complète un pays perd des points. Attention : NIGER est complet, même si NIGERIA existe.</li>
-          <li>À ton tour, si tu penses que le mot est faux ou que le joueur suivant ne trouvera pas, dis « Je donne ma langue au chat ».</li>
-          <li>Le joueur suivant doit alors citer un pays qui commence par ces lettres. S'il échoue, il perd les points. S'il trouve, c'est toi qui les perds.</li>
+          <li>À ton tour, si tu penses que la dernière lettre ne mène à aucun pays, dis « Je donne ma langue au chat ».</li>
+          <li>Le joueur précédent, celui qui a posé la dernière lettre, doit alors citer un pays qui commence par ces lettres. S'il échoue, il perd les points. S'il trouve, c'est toi qui les perds.</li>
           <li>Un pays complété ou trouvé est retiré de la liste jusqu'à la fin de la partie : on ne peut plus le compléter ni le proposer.</li>
           <li>Quand un joueur atteint la limite de points perdus, il est éliminé. Le dernier en jeu gagne.</li>
         </ul>
@@ -584,7 +584,8 @@ function fillChal(){
 }
 $("a-cat").onclick=()=>{
   if(!G||G.phase!=="play"||!G.letters.length) return;
-  G.chal = {d:G.cur, t:nextOf(G.cur)}; G.phase="chal"; save();
+  const prev = G.letters[G.letters.length-1].p;
+  G.chal = {d:G.cur, t: prev!==G.cur && !G.players[prev].out ? prev : nextOf(G.cur)}; G.phase="chal"; save();
   renderAmis(); fillChal(); $("a-guess").value=""; $("a-guess").focus({preventScroll:true});
 };
 $("a-decl").onchange=e=>{ G.chal.d=+e.target.value; if(G.chal.t===G.chal.d) G.chal.t=nextOf(G.chal.d); save(); fillChal(); renderAmis(); };
@@ -850,7 +851,7 @@ function applyAct(i, a){
       G.w = G.w.slice(0,-1); G.cur = G.wp.pop(); return true;
     case "c":
       if(G.ph!=="play" || i!==G.cur || !G.w) return false;
-      G.ch = {d:i, t:oNext(i)}; G.ph = "chal"; return true;
+      { const prev = G.wp[G.wp.length-1]; G.ch = {d:i, t: prev!==i && P[prev] && !P[prev].o ? prev : oNext(i)}; G.ph = "chal"; return true; }
     case "b":
       if(G.ph!=="chal" || i!==G.ch.d) return false;
       G.ph = "play"; G.ch = null; return true;
