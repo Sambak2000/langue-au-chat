@@ -1,0 +1,1010 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Jeu de lettres sur les pays et capitales, à jouer entre amis.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23B9740F' d='M8 6l9 9a18 18 0 0 1 14 0l9-9v20c0 9-7 16-16 16S8 35 8 26z'/%3E%3C/svg%3E">
+<title>Langue au chat</title>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout : une colonne étroite façon carte de jeu, pensée pour un téléphone qu'on se passe ; le mot en cours est le héros. */
+:root{
+  --bg:#E6EEED; --surface:#F7FAF9; --ink:#132A2C; --muted:#56706F; --line:#C9D8D6;
+  --accent:#B9740F; --accent-ink:#FFFFFF; --ok:#1F7A4D; --ok-bg:#DDF1E6; --ko:#B3261E; --ko-bg:#F8E1DE; --cat-bg:#F3E7D2;
+  --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible",ui-sans-serif,system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1B1D; --surface:#152729; --ink:#E4EEED; --muted:#93AAA9; --line:#27403F;
+  --accent:#E3A43B; --accent-ink:#1A1206; --ok:#6FD39E; --ok-bg:#15372A; --ko:#F2948C; --ko-bg:#3E1C19; --cat-bg:#32291B; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1B1D; --surface:#152729; --ink:#E4EEED; --muted:#93AAA9; --line:#27403F;
+  --accent:#E3A43B; --accent-ink:#1A1206; --ok:#6FD39E; --ok-bg:#15372A; --ko:#F2948C; --ko-bg:#3E1C19; --cat-bg:#32291B; color-scheme:dark}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:16px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;align-items:center;gap:12px}
+header svg{flex:none;width:44px;height:44px;color:var(--accent)}
+h1{font-family:var(--f-display);font-weight:800;font-size:1.75rem;line-height:1.1;margin:0;letter-spacing:-.01em}
+h2{font-family:var(--f-display);font-size:1.05rem;margin:0}
+.sub{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+.view{display:flex;flex-direction:column;gap:18px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;color:var(--muted);font:700 .9rem var(--f-body);padding:9px 6px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.tabs{border-radius:14px;grid-template-columns:repeat(3,1fr)}
+.code{font:800 2.6rem/1.1 var(--f-display);letter-spacing:.22em;margin:4px 0 0;color:var(--accent)}
+ul.olist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+ul.olist li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+ul.olist li span:first-child{overflow-wrap:anywhere;min-width:0}
+.tabs button{font-size:1rem;padding:11px 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--line);background:transparent;color:var(--ink);font:400 .85rem var(--f-body);padding:6px 11px;border-radius:999px;cursor:pointer}
+.chips button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stats div{padding:8px 0;text-align:center}
+.stats div+div{border-left:1px solid var(--line)}
+.stats b{display:block;font-family:var(--f-display);font-size:1.4rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.stats span,.lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 18px;display:flex;flex-direction:column;gap:16px}
+.ask{font-size:.8rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0}
+.q{font-family:var(--f-display);font-weight:800;font-size:clamp(2rem,9vw,2.8rem);line-height:1.05;margin:4px 0 0;text-wrap:balance;overflow-wrap:anywhere}
+.tag{display:inline-block;margin-top:8px;font-size:.78rem;color:var(--muted);border:1px solid var(--line);padding:2px 9px;border-radius:999px}
+.hint{font-family:ui-monospace,Menlo,monospace;font-size:1.15rem;letter-spacing:.18em;color:var(--accent);min-height:1.6em;overflow-wrap:anywhere}
+form{display:flex;gap:8px}
+input,select{font:400 1.05rem var(--f-body);padding:11px 13px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);min-width:0}
+form input{flex:1}
+input:focus,select:focus{outline:none;border-color:var(--accent)}
+.btn{font:700 .95rem var(--f-body);border-radius:12px;padding:12px 16px;cursor:pointer;border:1.5px solid var(--line);background:transparent;color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.small{padding:8px 12px;font-size:.85rem}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .btn{flex:1}
+.cat{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--cat-bg);border-color:transparent}
+.cat svg{width:22px;height:22px;color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.fb{border-radius:12px;padding:12px 14px;font-weight:700}
+.fb.ok{background:var(--ok-bg);color:var(--ok)}
+.fb.ko{background:var(--ko-bg);color:var(--ko)}
+.fb.cat-fb{background:var(--cat-bg);color:var(--ink)}
+.fb small{display:block;font-weight:400;opacity:.9;margin-top:2px}
+.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.shake,.tiles span.new{animation:none}}
+ol.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+ol.hist li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+ol.hist li span:last-child{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{color:var(--muted);font-size:.9rem;margin:0}
+.rules{color:var(--muted);font-size:.88rem;margin:0}
+.rules li+li{margin-top:4px}
+.rules ul{margin:6px 0 0;padding-left:18px}
+
+/* Entre amis */
+.plist{display:flex;flex-direction:column;gap:8px}
+.prow{display:flex;gap:8px;align-items:center}
+.prow input{flex:1}
+.prow .x{flex:none;width:44px;height:44px;padding:0;font-size:1.2rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field input,.field select{width:100%;box-sizing:border-box}
+.score{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.score li{display:flex;align-items:center;gap:8px;padding:6px 11px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);font-size:.9rem}
+.score li b{font-variant-numeric:tabular-nums;font-family:var(--f-display)}
+.score li.now{border-color:var(--accent);background:var(--cat-bg);font-weight:700}
+.score li.out{opacity:.5;text-decoration:line-through}
+.turn{font-family:var(--f-display);font-weight:800;font-size:1.5rem;line-height:1.15;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;min-height:52px;align-items:center}
+.tiles span{width:40px;height:50px;display:grid;place-items:center;border-radius:9px;background:var(--bg);border:1.5px solid var(--line);font:800 1.6rem var(--f-display)}
+.tiles span.new{border-color:var(--accent);animation:pop .25s}
+.tiles em{color:var(--muted);font-style:normal}
+@keyframes pop{from{transform:scale(.6)}to{transform:scale(1)}}
+.kb{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.kb button{aspect-ratio:1/1.05;max-width:100%;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:800 1.2rem var(--f-display);cursor:pointer;padding:0}
+.kb button:active{background:var(--accent);color:var(--accent-ink)}
+.kb button:disabled{opacity:.4;cursor:default;background:transparent}
+.meta{color:var(--muted);font-size:.85rem;margin:0}
+.ex{color:var(--muted);font-size:.9rem;margin:0}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M8 6l9 9a18 18 0 0 1 14 0l9-9v20c0 9-7 16-16 16S8 35 8 26z"/><circle cx="18" cy="26" r="2.6" fill="var(--surface)"/><circle cx="30" cy="26" r="2.6" fill="var(--surface)"/><path d="M21 33q3 3 6 0" stroke="var(--surface)" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+    <div><h1>Langue au chat</h1><p class="sub">Pays et capitales du monde</p></div>
+  </header>
+
+  <div class="seg tabs" role="group" aria-label="Type de partie">
+    <button id="t-ligne" aria-pressed="false">En ligne</button>
+    <button id="t-amis" aria-pressed="true">Un téléphone</button>
+    <button id="t-solo" aria-pressed="false">Solo</button>
+  </div>
+
+  <!-- ========== EN LIGNE ========== -->
+  <div class="view" id="v-ligne" hidden>
+    <section class="card" id="o-na" hidden>
+      <h2>Jeu en ligne indisponible ici</h2>
+      <p class="meta">Le serveur de jeu ne répond pas. En attendant, l'onglet « Un téléphone » permet de jouer en se passant le téléphone.</p>
+    </section>
+
+    <div class="view" id="o-home">
+      <section class="card">
+        <label class="field"><span class="lbl">Ton pseudo</span><input id="o-nick" type="text" maxlength="16" placeholder="Ex. Samba" autocomplete="off"></label>
+        <button class="btn primary" id="o-create" type="button">Créer une partie</button>
+        <div id="o-resume-wrap" hidden><button class="btn small" id="o-resume" type="button"></button></div>
+      </section>
+      <section class="card">
+        <h2>Rejoindre une partie</h2>
+        <form id="o-jform" autocomplete="off">
+          <input id="o-code" type="text" maxlength="4" placeholder="Code à 4 caractères" aria-label="Code de la partie" autocapitalize="characters" spellcheck="false">
+          <button class="btn primary" type="submit">Rejoindre</button>
+        </form>
+      </section>
+      <p class="fb ko" id="o-err" hidden></p>
+      <p class="rules">Mêmes règles que sur un téléphone, mais chacun joue depuis le sien. L'hôte crée la partie et donne le code aux autres. Dans le salon, le bouton « Copier le lien » donne un lien qui ouvre directement la partie.</p>
+    </div>
+
+    <div class="view" id="o-lobby" hidden>
+      <section class="card">
+        <div><p class="ask">Code de la partie</p><p class="code" id="o-codeshow"></p></div>
+        <div class="row"><button class="btn small" id="o-copy" type="button">Copier le code</button><button class="btn small" id="o-link" type="button">Copier le lien</button></div>
+        <h2>Joueurs connectés</h2>
+        <ul class="olist" id="o-plist"></ul>
+        <div class="view" id="o-hostset">
+          <div class="grid2">
+            <label class="field"><span class="lbl">Points perdus</span><input id="o-pen" type="number" min="1" max="100" inputmode="numeric"></label>
+            <label class="field"><span class="lbl">Éliminé à</span><input id="o-lim" type="number" min="1" max="500" inputmode="numeric"></label>
+          </div>
+          <label class="field"><span class="lbl">Mots à former</span>
+            <select id="o-theme"><option value="pays">Pays</option><option value="cap">Capitales</option></select>
+          </label>
+          <button class="btn primary" id="o-start" type="button">Lancer la partie</button>
+        </div>
+        <p class="meta" id="o-wait"></p>
+      </section>
+      <button class="btn small" id="o-leave1" type="button">Quitter la partie</button>
+    </div>
+
+    <div class="view" id="o-game" hidden>
+      <p class="fb cat-fb" id="o-banner" hidden>L'hôte n'est plus connecté. La partie reprendra quand il reviendra.</p>
+      <div>
+        <ul class="score" id="o-score"></ul>
+        <p class="meta" id="o-limtxt" style="margin-top:8px"></p>
+      </div>
+      <section class="card">
+        <div>
+          <p class="ask" id="o-ask"></p>
+          <p class="turn" id="o-turn"></p>
+        </div>
+        <div class="tiles" id="o-tiles" aria-live="polite"></div>
+        <p class="meta" id="o-last"></p>
+
+        <div class="view" id="op-play">
+          <div class="kb" id="o-kb" role="group" aria-label="Lettres"></div>
+          <div class="row">
+            <button class="btn small" id="o-undo" type="button">Annuler ma lettre</button>
+            <button class="btn small" id="o-skip" type="button" hidden></button>
+          </div>
+          <button class="btn cat" id="o-cat" type="button">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M8 6l9 9a18 18 0 0 1 14 0l9-9v20c0 9-7 16-16 16S8 35 8 26z"/></svg>
+            Je donne ma langue au chat
+          </button>
+        </div>
+
+        <div class="view" id="op-chal" hidden>
+          <div class="fb cat-fb" id="o-chalmsg"></div>
+          <div class="view" id="o-mine">
+            <form id="o-gform" autocomplete="off">
+              <input id="o-guess" type="text" placeholder="Le nom que tu proposes" aria-label="Ta proposition" autocapitalize="words" spellcheck="false">
+              <button class="btn primary" type="submit">Vérifier</button>
+            </form>
+            <button class="btn" id="o-giveup" type="button">Je ne trouve pas</button>
+          </div>
+          <button class="btn small" id="o-back" type="button">Retirer ma langue au chat</button>
+        </div>
+
+        <div class="view" id="op-end" hidden>
+          <div class="fb" id="o-endmsg"></div>
+          <p class="ex" id="o-ex"></p>
+          <button class="btn primary" id="o-next" type="button">Manche suivante</button>
+        </div>
+
+        <div class="view" id="op-over" hidden>
+          <div class="fb ok" id="o-overmsg"></div>
+          <div class="row" id="o-overhost">
+            <button class="btn primary" id="o-replay" type="button">Rejouer</button>
+            <button class="btn" id="o-tolobby" type="button">Retour au salon</button>
+          </div>
+          <p class="meta" id="o-overwait">L'hôte peut relancer une partie.</p>
+        </div>
+      </section>
+      <p class="meta" id="o-conn"></p>
+      <button class="btn small" id="o-leave2" type="button">Quitter la partie</button>
+    </div>
+  </div>
+
+  <!-- ========== ENTRE AMIS ========== -->
+  <div class="view" id="v-amis">
+
+    <!-- Préparation -->
+    <div class="view" id="a-setup">
+      <section class="card">
+        <h2>Joueurs</h2>
+        <div class="plist" id="a-plist"></div>
+        <button class="btn small" id="a-add" type="button">+ Ajouter un joueur</button>
+      </section>
+      <section class="card">
+        <h2>Réglages</h2>
+        <div class="grid2">
+          <label class="field"><span class="lbl">Points perdus</span><input id="a-pen" type="number" min="1" max="100" inputmode="numeric"></label>
+          <label class="field"><span class="lbl">Éliminé à</span><input id="a-lim" type="number" min="1" max="500" inputmode="numeric"></label>
+        </div>
+        <label class="field"><span class="lbl">Mots à former</span>
+          <select id="a-theme"><option value="pays">Pays</option><option value="cap">Capitales</option></select>
+        </label>
+        <button class="btn primary" id="a-start" type="button">Lancer la partie</button>
+      </section>
+      <section class="rules">
+        <h2>Les règles</h2>
+        <ul>
+          <li>Chacun son tour, on ajoute une lettre. Les lettres doivent former le début d'un pays.</li>
+          <li>Celui qui donne la lettre qui complète un pays perd des points. Attention : NIGER est complet, même si NIGERIA existe.</li>
+          <li>À ton tour, si tu penses que le mot est faux ou que le joueur suivant ne trouvera pas, dis « Je donne ma langue au chat ».</li>
+          <li>Le joueur suivant doit alors citer un pays qui commence par ces lettres. S'il échoue, il perd les points. S'il trouve, c'est toi qui les perds.</li>
+          <li>Quand un joueur atteint la limite de points perdus, il est éliminé. Le dernier en jeu gagne.</li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- Partie -->
+    <div class="view" id="a-game" hidden>
+      <div>
+        <ul class="score" id="a-score"></ul>
+        <p class="meta" id="a-limtxt" style="margin-top:8px"></p>
+      </div>
+
+      <section class="card" id="a-card">
+        <div>
+          <p class="ask" id="a-ask"></p>
+          <p class="turn" id="a-turn"></p>
+        </div>
+        <div class="tiles" id="a-tiles" aria-live="polite"></div>
+        <p class="meta" id="a-last"></p>
+
+        <!-- Jouer une lettre -->
+        <div class="view" id="p-play">
+          <div class="kb" id="a-kb" role="group" aria-label="Lettres"></div>
+          <div class="row">
+            <button class="btn small" id="a-undo" type="button">Annuler la lettre</button>
+          </div>
+          <button class="btn cat" id="a-cat" type="button">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M8 6l9 9a18 18 0 0 1 14 0l9-9v20c0 9-7 16-16 16S8 35 8 26z"/></svg>
+            Je donne ma langue au chat
+          </button>
+        </div>
+
+        <!-- Langue au chat -->
+        <div class="view" id="p-chal" hidden>
+          <div class="fb cat-fb">Langue au chat !<small>Le joueur désigné doit citer un pays qui commence par ces lettres.</small></div>
+          <div class="grid2">
+            <label class="field"><span class="lbl">Qui l'a dit</span><select id="a-decl"></select></label>
+            <label class="field"><span class="lbl">Qui doit trouver</span><select id="a-targ"></select></label>
+          </div>
+          <form id="a-gform" autocomplete="off">
+            <input id="a-guess" type="text" placeholder="Le pays proposé" aria-label="Le pays proposé" autocapitalize="words" spellcheck="false">
+            <button class="btn primary" type="submit">Vérifier</button>
+          </form>
+          <div class="row">
+            <button class="btn" id="a-giveup" type="button">Ne trouve pas</button>
+            <button class="btn" id="a-chalcancel" type="button">Retour</button>
+          </div>
+        </div>
+
+        <!-- Fin de manche -->
+        <div class="view" id="p-end" hidden>
+          <div class="fb" id="a-endmsg"></div>
+          <p class="ex" id="a-ex"></p>
+          <button class="btn primary" id="a-nextround" type="button">Manche suivante</button>
+        </div>
+
+        <!-- Fin de partie -->
+        <div class="view" id="p-over" hidden>
+          <div class="fb ok" id="a-overmsg"></div>
+          <div class="row">
+            <button class="btn primary" id="a-replay" type="button">Rejouer</button>
+            <button class="btn" id="a-tosetup" type="button">Changer les joueurs</button>
+          </div>
+        </div>
+      </section>
+
+      <button class="btn small" id="a-quit" type="button">Abandonner la partie</button>
+    </div>
+  </div>
+
+  <!-- ========== SOLO ========== -->
+  <div class="view" id="v-solo" hidden>
+    <div class="seg" role="group" aria-label="Mode de jeu">
+      <button id="m-cap" aria-pressed="true">Trouve la capitale</button>
+      <button id="m-pays" aria-pressed="false">Trouve le pays</button>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Continent"></div>
+
+    <div class="stats">
+      <div><b id="s-pts">0</b><span>Points</span></div>
+      <div><b id="s-serie">0</b><span>Série</span></div>
+      <div><b id="s-rec">0</b><span>Record</span></div>
+    </div>
+
+    <section class="card" id="card">
+      <div>
+        <p class="ask" id="ask">Quelle est la capitale de…</p>
+        <p class="q" id="q">Sénégal</p>
+        <span class="tag" id="tag">Afrique</span>
+      </div>
+      <div class="hint" id="hint" aria-live="polite"></div>
+      <form id="form" autocomplete="off">
+        <input id="ans" type="text" placeholder="Ta réponse" aria-label="Ta réponse" autocapitalize="words" spellcheck="false">
+        <button class="btn primary" type="submit">Valider</button>
+      </form>
+      <div class="row">
+        <button class="btn" id="b-hint" type="button">Indice</button>
+        <button class="btn" id="b-skip" type="button">Passer</button>
+      </div>
+      <button class="btn cat" id="b-cat" type="button">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M8 6l9 9a18 18 0 0 1 14 0l9-9v20c0 9-7 16-16 16S8 35 8 26z"/></svg>
+        Je donne ma langue au chat
+      </button>
+      <div id="fb" aria-live="polite" hidden></div>
+    </section>
+
+    <section>
+      <h2>Dernières réponses</h2>
+      <ol class="hist" id="hist"></ol>
+      <p class="empty" id="hist-empty">Tes réponses s'afficheront ici.</p>
+    </section>
+
+    <p class="rules">3 points sans indice, 2 avec un indice, 1 avec deux. Langue au chat : 0 point et la série repart à zéro. Les accents et les majuscules ne comptent pas.</p>
+  </div>
+</div>
+
+<script src="room-client.js"></script>
+<script>
+const RAW = [
+// [pays, capitale, continent, alias pays, alias capitale]
+["Sénégal","Dakar","Afrique"],["Mali","Bamako","Afrique"],["Mauritanie","Nouakchott","Afrique"],["Guinée","Conakry","Afrique"],
+["Gambie","Banjul","Afrique"],["Guinée-Bissau","Bissau","Afrique"],["Cap-Vert","Praia","Afrique",["Cabo Verde"]],
+["Côte d'Ivoire","Yamoussoukro","Afrique"],["Burkina Faso","Ouagadougou","Afrique",["Burkina"]],["Niger","Niamey","Afrique"],
+["Nigeria","Abuja","Afrique",["Nigéria"]],["Ghana","Accra","Afrique"],["Togo","Lomé","Afrique"],["Bénin","Porto-Novo","Afrique"],
+["Sierra Leone","Freetown","Afrique"],["Liberia","Monrovia","Afrique",["Libéria"]],["Cameroun","Yaoundé","Afrique"],
+["Tchad","N'Djamena","Afrique",[],["Ndjamena"]],["Gabon","Libreville","Afrique"],["Congo","Brazzaville","Afrique",["République du Congo","Congo-Brazzaville"]],
+["RD Congo","Kinshasa","Afrique",["RDC","République démocratique du Congo","Congo-Kinshasa"]],["Centrafrique","Bangui","Afrique",["République centrafricaine"]],
+["Guinée équatoriale","Malabo","Afrique"],["Maroc","Rabat","Afrique"],["Algérie","Alger","Afrique"],["Tunisie","Tunis","Afrique"],
+["Libye","Tripoli","Afrique"],["Égypte","Le Caire","Afrique",[],["Caire"]],["Soudan","Khartoum","Afrique"],["Soudan du Sud","Djouba","Afrique",[],["Juba"]],
+["Éthiopie","Addis-Abeba","Afrique"],["Érythrée","Asmara","Afrique"],["Djibouti","Djibouti","Afrique"],["Somalie","Mogadiscio","Afrique"],
+["Kenya","Nairobi","Afrique"],["Ouganda","Kampala","Afrique"],["Rwanda","Kigali","Afrique"],["Burundi","Gitega","Afrique"],
+["Tanzanie","Dodoma","Afrique"],["Angola","Luanda","Afrique"],["Zambie","Lusaka","Afrique"],["Malawi","Lilongwe","Afrique"],
+["Zimbabwe","Harare","Afrique"],["Mozambique","Maputo","Afrique"],["Madagascar","Antananarivo","Afrique",[],["Tananarive"]],
+["Afrique du Sud","Pretoria","Afrique",[],["Le Cap","Bloemfontein"]],["Namibie","Windhoek","Afrique"],["Botswana","Gaborone","Afrique"],
+["Lesotho","Maseru","Afrique"],["Eswatini","Mbabane","Afrique",["Swaziland"]],["Maurice","Port-Louis","Afrique",["Île Maurice"]],
+["Comores","Moroni","Afrique"],["Seychelles","Victoria","Afrique"],["Sao Tomé-et-Principe","Sao Tomé","Afrique"],
+["France","Paris","Europe"],["Allemagne","Berlin","Europe"],["Espagne","Madrid","Europe"],["Portugal","Lisbonne","Europe"],
+["Italie","Rome","Europe"],["Royaume-Uni","Londres","Europe",["Grande-Bretagne","Angleterre"]],["Irlande","Dublin","Europe"],
+["Belgique","Bruxelles","Europe"],["Pays-Bas","Amsterdam","Europe",["Hollande"]],["Luxembourg","Luxembourg","Europe"],
+["Suisse","Berne","Europe"],["Autriche","Vienne","Europe"],["Pologne","Varsovie","Europe"],["Tchéquie","Prague","Europe",["République tchèque"]],
+["Slovaquie","Bratislava","Europe"],["Hongrie","Budapest","Europe"],["Roumanie","Bucarest","Europe"],["Bulgarie","Sofia","Europe"],
+["Grèce","Athènes","Europe"],["Croatie","Zagreb","Europe"],["Serbie","Belgrade","Europe"],["Slovénie","Ljubljana","Europe"],
+["Bosnie-Herzégovine","Sarajevo","Europe",["Bosnie"]],["Monténégro","Podgorica","Europe"],["Albanie","Tirana","Europe"],
+["Macédoine du Nord","Skopje","Europe",["Macédoine"]],["Kosovo","Pristina","Europe"],["Danemark","Copenhague","Europe"],["Suède","Stockholm","Europe"],
+["Norvège","Oslo","Europe"],["Finlande","Helsinki","Europe"],["Islande","Reykjavik","Europe"],["Estonie","Tallinn","Europe"],
+["Lettonie","Riga","Europe"],["Lituanie","Vilnius","Europe"],["Ukraine","Kiev","Europe",[],["Kyiv"]],
+["Biélorussie","Minsk","Europe",["Bélarus"]],["Moldavie","Chisinau","Europe",["Moldova"]],["Russie","Moscou","Europe"],
+["Malte","La Valette","Europe",[],["Valette","Valletta"]],["Chypre","Nicosie","Europe"],["Monaco","Monaco","Europe"],
+["Andorre","Andorre-la-Vieille","Europe"],["Liechtenstein","Vaduz","Europe"],["Saint-Marin","Saint-Marin","Europe"],["Vatican","Vatican","Europe"],
+["Chine","Pékin","Asie",[],["Beijing"]],["Japon","Tokyo","Asie"],["Corée du Sud","Séoul","Asie"],["Corée du Nord","Pyongyang","Asie"],
+["Inde","New Delhi","Asie",[],["Delhi"]],["Pakistan","Islamabad","Asie"],["Bangladesh","Dacca","Asie",[],["Dhaka"]],
+["Népal","Katmandou","Asie"],["Bhoutan","Thimphou","Asie"],["Sri Lanka","Colombo","Asie",[],["Sri Jayawardenapura Kotte"]],["Maldives","Malé","Asie"],
+["Thaïlande","Bangkok","Asie"],["Viêt Nam","Hanoï","Asie",["Vietnam"]],["Cambodge","Phnom Penh","Asie"],
+["Laos","Vientiane","Asie"],["Birmanie","Naypyidaw","Asie",["Myanmar"]],["Malaisie","Kuala Lumpur","Asie"],["Singapour","Singapour","Asie"],
+["Indonésie","Jakarta","Asie"],["Philippines","Manille","Asie"],["Brunei","Bandar Seri Begawan","Asie"],["Timor oriental","Dili","Asie",["Timor-Leste"]],
+["Mongolie","Oulan-Bator","Asie"],["Kazakhstan","Astana","Asie"],["Ouzbékistan","Tachkent","Asie"],["Kirghizistan","Bichkek","Asie"],
+["Tadjikistan","Douchanbé","Asie"],["Turkménistan","Achgabat","Asie"],["Afghanistan","Kaboul","Asie"],["Iran","Téhéran","Asie"],["Irak","Bagdad","Asie"],
+["Arabie saoudite","Riyad","Asie"],["Émirats arabes unis","Abou Dabi","Asie",["Émirats"],["Abu Dhabi"]],["Qatar","Doha","Asie"],
+["Bahreïn","Manama","Asie"],["Koweït","Koweït","Asie"],["Oman","Mascate","Asie"],["Yémen","Sanaa","Asie"],["Jordanie","Amman","Asie"],["Liban","Beyrouth","Asie"],
+["Syrie","Damas","Asie"],["Israël","Jérusalem","Asie"],["Palestine","Ramallah","Asie"],["Turquie","Ankara","Asie"],["Géorgie","Tbilissi","Asie"],["Arménie","Erevan","Asie"],["Azerbaïdjan","Bakou","Asie"],
+["États-Unis","Washington","Amériques",["USA","Amérique"]],["Canada","Ottawa","Amériques"],["Mexique","Mexico","Amériques"],
+["Cuba","La Havane","Amériques",[],["Havane"]],["Haïti","Port-au-Prince","Amériques"],["République dominicaine","Saint-Domingue","Amériques"],
+["Jamaïque","Kingston","Amériques"],["Bahamas","Nassau","Amériques"],["Barbade","Bridgetown","Amériques"],["Trinité-et-Tobago","Port-d'Espagne","Amériques"],
+["Grenade","Saint-Georges","Amériques"],["Dominique","Roseau","Amériques"],["Sainte-Lucie","Castries","Amériques"],
+["Saint-Vincent-et-les-Grenadines","Kingstown","Amériques"],["Saint-Christophe-et-Niévès","Basseterre","Amériques"],["Antigua-et-Barbuda","Saint John's","Amériques"],
+["Belize","Belmopan","Amériques"],["Guatemala","Guatemala","Amériques"],["Honduras","Tegucigalpa","Amériques"],
+["Salvador","San Salvador","Amériques",["El Salvador"]],["Nicaragua","Managua","Amériques"],["Costa Rica","San José","Amériques"],
+["Panama","Panama","Amériques"],["Colombie","Bogota","Amériques"],["Venezuela","Caracas","Amériques"],["Équateur","Quito","Amériques"],
+["Pérou","Lima","Amériques"],["Bolivie","Sucre","Amériques",[],["La Paz"]],["Chili","Santiago","Amériques"],["Argentine","Buenos Aires","Amériques"],
+["Uruguay","Montevideo","Amériques"],["Paraguay","Asuncion","Amériques"],["Brésil","Brasilia","Amériques"],["Guyana","Georgetown","Amériques"],
+["Suriname","Paramaribo","Amériques"],
+["Australie","Canberra","Océanie"],["Nouvelle-Zélande","Wellington","Océanie"],["Papouasie-Nouvelle-Guinée","Port Moresby","Océanie"],
+["Fidji","Suva","Océanie"],["Samoa","Apia","Océanie"],["Vanuatu","Port-Vila","Océanie"],["Tonga","Nuku'alofa","Océanie"],
+["Îles Salomon","Honiara","Océanie",["Salomon"]],["Kiribati","Tarawa","Océanie"],["Tuvalu","Funafuti","Océanie"],["Nauru","Yaren","Océanie"],
+["Palaos","Ngerulmud","Océanie"],["Micronésie","Palikir","Océanie"],["Îles Marshall","Majuro","Océanie",["Marshall"]]
+];
+const DATA = RAW.map(([p,c,k,ap=[],ac=[]])=>({p,c,k,ap,ac}));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- Onglets ---------- */
+function showTab(t){
+  ["ligne","amis","solo"].forEach(x=>{ $("v-"+x).hidden = x!==t; $("t-"+x).setAttribute("aria-pressed",x===t); });
+  store.set("lac-tab",t);
+}
+$("t-ligne").onclick=()=>showTab("ligne"); $("t-amis").onclick=()=>showTab("amis"); $("t-solo").onclick=()=>showTab("solo");
+
+/* ================= ENTRE AMIS ================= */
+const key = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z]/g,"");
+function buildNames(theme){
+  const m = new Map();
+  DATA.forEach(d=>{
+    const list = theme==="pays" ? [d.p,...d.ap] : [d.c,...d.ac];
+    list.forEach(n=>{ if(n===n.toUpperCase()) return; const k=key(n); if(k&&!m.has(k)) m.set(k,n); });
+  });
+  return m;
+}
+const minus = n => n<0 ? "−"+Math.abs(n) : String(n);
+
+let S = store.get("lac-setup") || {names:["Joueur 1","Joueur 2","Joueur 3"], pen:10, lim:30, theme:"pays"};
+let G = store.get("lac-game") || null;   // partie en cours
+let NAMES = buildNames(G ? G.theme : S.theme);
+let lastAdded = false;
+
+function save(){ store.set("lac-setup",S); store.set("lac-game",G); }
+
+/* --- Préparation --- */
+function renderSetup(){
+  $("a-plist").innerHTML = S.names.map((n,i)=>`
+    <div class="prow">
+      <input id="p-${i}" type="text" value="${esc(n)}" aria-label="Nom du joueur ${i+1}" maxlength="20">
+      <button class="btn x" type="button" data-rm="${i}" aria-label="Retirer ce joueur" ${S.names.length<=2?"disabled":""}>×</button>
+    </div>`).join("");
+  $("a-add").disabled = S.names.length>=8;
+  $("a-pen").value = S.pen; $("a-lim").value = S.lim; $("a-theme").value = S.theme;
+}
+$("a-plist").addEventListener("input",e=>{ const i=+e.target.id.slice(2); if(!isNaN(i)){S.names[i]=e.target.value; save();} });
+$("a-plist").addEventListener("click",e=>{ const b=e.target.closest("[data-rm]"); if(!b) return; S.names.splice(+b.dataset.rm,1); save(); renderSetup(); });
+$("a-add").onclick=()=>{ if(S.names.length<8){S.names.push("Joueur "+(S.names.length+1)); save(); renderSetup(); $("p-"+(S.names.length-1)).select();} };
+$("a-pen").oninput=e=>{S.pen=Math.max(1,+e.target.value||10); save();};
+$("a-lim").oninput=e=>{S.lim=Math.max(1,+e.target.value||30); save();};
+$("a-theme").onchange=e=>{S.theme=e.target.value; save();};
+
+function startGame(){
+  const names = S.names.map((n,i)=>n.trim()||("Joueur "+(i+1)));
+  G = {players:names.map(name=>({name,pts:0,out:false})), cur:0, letters:[], pen:S.pen, lim:S.lim, theme:S.theme, phase:"play", end:null, chal:null};
+  NAMES = buildNames(G.theme);
+  save(); renderAmis();
+}
+$("a-start").onclick = startGame;
+
+/* --- Partie --- */
+const active = () => G.players.map((p,i)=>i).filter(i=>!G.players[i].out);
+function nextOf(i){ const n=G.players.length; for(let s=1;s<=n;s++){const j=(i+s)%n; if(!G.players[j].out) return j;} return i; }
+const word = () => G.letters.map(x=>x.l).join("");
+const thing = () => G.theme==="pays" ? "pays" : "capitale";
+function matchesIn(map, prefix, max=6){ const out=[]; for(const [k,n] of map){ if(k.startsWith(prefix.toLowerCase())) out.push(n); } out.sort((a,b)=>a.length-b.length); return {list:out.slice(0,max), total:out.length}; }
+const matches = (prefix, max) => matchesIn(NAMES, prefix, max);
+
+function penalize(i){
+  const p = G.players[i]; p.pts -= G.pen;
+  if(p.pts <= -G.lim) p.out = true;
+  return p.out;
+}
+function endRound(loser, html, cls){
+  const out = penalize(loser);
+  const p = G.players[loser];
+  let msg = html + `<small>${esc(p.name)} perd ${G.pen} points (total ${minus(p.pts)}).${out?` ${esc(p.name)} est éliminé·e !`:""}</small>`;
+  const w = word(), m = matches(w);
+  const ex = w ? (m.total ? `Il fallait penser à : ${m.list.map(esc).join(", ")}${m.total>m.list.length?"…":""}` : `Aucun ${thing()} ne commence par ${w}.`) : "";
+  G.end = {loser, msg, cls, ex};
+  G.phase = active().length<=1 ? "over" : "end";
+  save(); renderAmis();
+}
+
+function addLetter(l){
+  if(!G||G.phase!=="play") return;
+  G.letters.push({l, p:G.cur}); lastAdded = true;
+  const w = word().toLowerCase();
+  if(NAMES.has(w)){
+    endRound(G.cur, `${esc(G.players[G.cur].name)} a complété <b>${esc(NAMES.get(w))}</b> !`, "ko");
+    return;
+  }
+  G.cur = nextOf(G.cur); save(); renderAmis();
+}
+
+function renderAmis(){
+  const setup = !G;
+  $("a-setup").hidden = !setup; $("a-game").hidden = setup;
+  if(setup){ renderSetup(); return; }
+  const P = G.players;
+  $("a-score").innerHTML = P.map((p,i)=>`<li class="${i===G.cur&&G.phase==="play"?"now":""} ${p.out?"out":""}"><span>${esc(p.name)}</span><b>${minus(p.pts)}</b></li>`).join("");
+  $("a-limtxt").textContent = `${G.pen} points perdus par erreur · éliminé à ${minus(-G.lim)}`;
+  const w = word();
+  $("a-tiles").innerHTML = w ? [...w].map((c,i)=>`<span class="${lastAdded&&i===w.length-1?"new":""}">${c}</span>`).join("") : `<em>Aucune lettre pour l'instant</em>`;
+  lastAdded = false;
+  $("a-last").textContent = G.letters.length ? `Dernière lettre : ${P[G.letters.at(-1).p].name}` : `On forme le nom d'un ${thing()}.`;
+
+  ["play","chal","end","over"].forEach(ph=>$("p-"+ph).hidden = G.phase!==({play:"play",chal:"chal",end:"end",over:"over"})[ph]);
+  if(G.phase==="play"){
+    $("a-ask").textContent = "À toi de jouer";
+    $("a-turn").textContent = P[G.cur].name;
+    $("a-undo").disabled = !G.letters.length;
+    $("a-cat").disabled = !G.letters.length;
+  } else if(G.phase==="chal"){
+    $("a-ask").textContent = "Langue au chat";
+    $("a-turn").textContent = `${P[G.chal.t].name}, cite un ${thing()} !`;
+  } else if(G.phase==="end"){
+    $("a-ask").textContent = "Fin de la manche";
+    $("a-turn").textContent = `${P[G.end.loser].name} perd ${G.pen} points`;
+    $("a-endmsg").className = "fb "+G.end.cls; $("a-endmsg").innerHTML = G.end.msg; $("a-ex").textContent = G.end.ex;
+  } else if(G.phase==="over"){
+    const win = P[active()[0]];
+    $("a-ask").textContent = "Fin de la partie";
+    $("a-turn").textContent = `${win.name} gagne !`;
+    $("a-endmsg").innerHTML = G.end.msg;
+    $("a-overmsg").innerHTML = `${G.end.msg.replace(/<\/?small>/g," ")}<small>${esc(win.name)} est le dernier joueur en jeu. Bravo !</small>`;
+  }
+}
+
+/* Clavier */
+$("a-kb").innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(c=>`<button type="button" data-l="${c}">${c}</button>`).join("");
+$("a-kb").addEventListener("click",e=>{ const b=e.target.closest("[data-l]"); if(b) addLetter(b.dataset.l); });
+document.addEventListener("keydown",e=>{
+  if($("v-amis").hidden||!G||G.phase!=="play"||e.ctrlKey||e.metaKey||e.altKey) return;
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  if(/^[a-z]$/i.test(e.key)){ addLetter(e.key.toUpperCase()); e.preventDefault(); }
+  if(e.key==="Backspace"){ $("a-undo").click(); e.preventDefault(); }
+});
+$("a-undo").onclick=()=>{ if(!G||G.phase!=="play"||!G.letters.length) return; const x=G.letters.pop(); G.cur=x.p; save(); renderAmis(); };
+
+/* Langue au chat */
+function fillChal(){
+  const A = active(), P=G.players;
+  $("a-decl").innerHTML = A.map(i=>`<option value="${i}" ${i===G.chal.d?"selected":""}>${esc(P[i].name)}</option>`).join("");
+  $("a-targ").innerHTML = A.filter(i=>i!==G.chal.d).map(i=>`<option value="${i}" ${i===G.chal.t?"selected":""}>${esc(P[i].name)}</option>`).join("");
+}
+$("a-cat").onclick=()=>{
+  if(!G||G.phase!=="play"||!G.letters.length) return;
+  G.chal = {d:G.cur, t:nextOf(G.cur)}; G.phase="chal"; save();
+  renderAmis(); fillChal(); $("a-guess").value=""; $("a-guess").focus({preventScroll:true});
+};
+$("a-decl").onchange=e=>{ G.chal.d=+e.target.value; if(G.chal.t===G.chal.d) G.chal.t=nextOf(G.chal.d); save(); fillChal(); renderAmis(); };
+$("a-targ").onchange=e=>{ G.chal.t=+e.target.value; save(); renderAmis(); };
+$("a-chalcancel").onclick=()=>{ G.phase="play"; G.chal=null; save(); renderAmis(); };
+$("a-gform").addEventListener("submit",e=>{
+  e.preventDefault();
+  const g = $("a-guess").value.trim(); if(!g) return;
+  const k = key(g), w = word().toLowerCase(), P=G.players, {d,t}=G.chal;
+  if(NAMES.has(k) && k.startsWith(w)){
+    endRound(d, `${esc(P[t].name)} a trouvé <b>${esc(NAMES.get(k))}</b> !`, "ok");
+  } else if(NAMES.has(k)){
+    endRound(t, `${esc(NAMES.get(k))} ne commence pas par ${word()}.`, "ko");
+  } else {
+    endRound(t, `« ${esc(g)} » n'est pas un ${thing()} de la liste.`, "ko");
+  }
+});
+$("a-giveup").onclick=()=>{ const {t}=G.chal; endRound(t, `${esc(G.players[t].name)} ne trouve pas de ${thing()} qui commence par ${word()}.`, "ko"); };
+
+/* Manches et fin */
+$("a-nextround").onclick=()=>{ const l=G.end.loser; G.letters=[]; G.cur = G.players[l].out ? nextOf(l) : nextOf(l); G.phase="play"; G.end=null; G.chal=null; save(); renderAmis(); };
+$("a-replay").onclick=startGame;
+$("a-tosetup").onclick=()=>{ G=null; save(); renderAmis(); };
+let quitTimer=null;
+$("a-quit").onclick=()=>{
+  const b=$("a-quit");
+  if(b.dataset.armed){ clearTimeout(quitTimer); delete b.dataset.armed; b.textContent="Abandonner la partie"; G=null; save(); renderAmis(); return; }
+  b.dataset.armed="1"; b.textContent="Touche encore pour confirmer";
+  quitTimer=setTimeout(()=>{delete b.dataset.armed; b.textContent="Abandonner la partie";},3000);
+};
+
+/* ================= SOLO ================= */
+const CONTS = ["Tous","Afrique","Europe","Asie","Amériques","Océanie"];
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase()
+  .replace(/^(le|la|les|l')\s*/,"").replace(/[^a-z0-9]/g,"");
+let mode = "cap", cont = "Tous", deck = [], cur = null, hints = 0, done = false;
+let pts = 0, serie = 0, rec = 0;
+const hist = [];
+rec = +store.get("lac-record") || 0;
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pool(){return DATA.filter(d=>cont==="Tous"||d.k===cont)}
+function target(){return mode==="cap"?cur.c:cur.p}
+function accepted(){return mode==="cap"?[cur.c,...cur.ac]:[cur.p,...cur.ap]}
+function renderStats(){$("s-pts").textContent=pts;$("s-serie").textContent=serie;$("s-rec").textContent=rec}
+
+function next(){
+  if(!deck.length) deck = shuffle(pool().slice());
+  cur = deck.pop(); hints = 0; done = false;
+  $("ask").textContent = mode==="cap" ? "Quelle est la capitale de…" : "Quel pays a pour capitale…";
+  $("q").textContent = mode==="cap" ? cur.p : cur.c;
+  $("tag").textContent = cur.k;
+  $("hint").textContent = "";
+  $("fb").hidden = true;
+  $("ans").value = ""; $("ans").disabled = false;
+  $("b-hint").disabled = false; $("b-cat").disabled = false;
+  $("b-skip").textContent = "Passer";
+  if(!$("v-solo").hidden) $("ans").focus({preventScroll:true});
+}
+function mask(word, level){
+  let n = 0;
+  return [...word].map(ch=>{
+    if(!/[\p{L}]/u.test(ch)) return ch;
+    const show = n===0 || (level>=2 && n%2===0); n++;
+    return show ? ch.toUpperCase() : "_";
+  }).join(" ");
+}
+function feedback(cls, html){const f=$("fb");f.className="fb "+cls;f.innerHTML=html;f.hidden=false}
+function addHist(ok, gain){
+  hist.unshift({q:mode==="cap"?cur.p:cur.c, a:target(), ok, gain});
+  hist.length = Math.min(hist.length, 8);
+  $("hist").innerHTML = hist.map(h=>`<li><span>${h.ok?"✓":"✗"} ${esc(h.q)} → <b>${esc(h.a)}</b></span><span>+${h.gain}</span></li>`).join("");
+  $("hist-empty").hidden = hist.length>0;
+}
+function finish(){done=true;$("ans").disabled=true;$("b-hint").disabled=true;$("b-cat").disabled=true;$("b-skip").textContent="Question suivante"}
+
+$("form").addEventListener("submit",e=>{
+  e.preventDefault();
+  if(done){next();return}
+  const v = norm($("ans").value); if(!v) return;
+  if(accepted().some(a=>norm(a)===v)){
+    const gain = Math.max(1,3-hints);
+    pts += gain; serie++;
+    if(serie>rec){rec=serie;store.set("lac-record",rec)}
+    renderStats();
+    feedback("ok",`Bravo ! C'est bien ${esc(target())}.<small>+${gain} point${gain>1?"s":""}</small>`);
+    addHist(true,gain); finish();
+  } else {
+    const c=$("card"); c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake");
+    feedback("ko","Ce n'est pas ça. Essaie encore, ou demande un indice.");
+  }
+});
+$("b-hint").addEventListener("click",()=>{
+  if(done||hints>=2) return;
+  hints++;
+  const t = target();
+  $("hint").textContent = mask(t,hints) + `  (${[...t].filter(ch=>/\p{L}/u.test(ch)).length} lettres)`;
+  if(hints>=2) $("b-hint").disabled = true;
+});
+$("b-cat").addEventListener("click",()=>{
+  if(done) return;
+  serie = 0; renderStats();
+  feedback("cat-fb",`La réponse était <b>${esc(target())}</b>.<small>Pas de point cette fois. Tu la retiendras pour la prochaine !</small>`);
+  addHist(false,0); finish();
+});
+$("b-skip").addEventListener("click",()=>{ if(!done){serie=0;renderStats()} next() });
+function setMode(m){mode=m;$("m-cap").setAttribute("aria-pressed",m==="cap");$("m-pays").setAttribute("aria-pressed",m==="pays");next()}
+$("m-cap").onclick=()=>setMode("cap"); $("m-pays").onclick=()=>setMode("pays");
+$("chips").innerHTML = CONTS.map(c=>`<button type="button" data-c="${c}" aria-pressed="${c==="Tous"}">${c}</button>`).join("");
+$("chips").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  cont=b.dataset.c; deck=[];
+  $("chips").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  next();
+});
+
+/* ================= EN LIGNE ================= */
+/* L'hôte garde l'état de la partie et le diffuse dans sa « présence » ;
+   chaque joueur envoie ses coups dans la sienne, et l'hôte les valide. */
+const O = {R:null, room:null, nick:"", code:"", host:false, me:null, seq:0, seen:{}, G:null, st:null, lastSt:null,
+           hostGone:false, pendV:-1, pendUntil:0, lobbyKey:"", peers:[], conn:true, lastW:""};
+const NAMES_CACHE = {};
+const namesFor = th => NAMES_CACHE[th] || (NAMES_CACHE[th] = buildNames(th));
+const cleanNick = s => String(s||"").replace(/[\u0000-\u001f\u007f-\u009f­​-‏‪-‮⁠-⁤﻿]/g,"").trim().slice(0,16);
+const CODE_CH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const genCode = () => Array.from({length:4},()=>CODE_CH[Math.floor(Math.random()*CODE_CH.length)]).join("");
+function oShow(id){ ["o-na","o-home","o-lobby","o-game"].forEach(x=>$(x).hidden = x!==id); }
+function oErr(msg){ const e=$("o-err"); e.textContent=msg||""; e.hidden=!msg; }
+
+$("o-nick").value = store.get("lac-nick") || "";
+$("o-nick").oninput = e => store.set("lac-nick", e.target.value);
+$("o-kb").innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(c=>`<button type="button" data-l="${c}">${c}</button>`).join("");
+
+function needNick(){
+  O.nick = cleanNick($("o-nick").value);
+  if(!O.nick){ oErr("Choisis d'abord un pseudo."); $("o-nick").focus(); return false; }
+  oErr(""); return true;
+}
+function oHome(){
+  O.room = null;
+  oShow(O.R ? "o-home" : "o-na");
+  const h = store.get("lac-host"), c = store.get("lac-client"), w = $("o-resume-wrap"), b = $("o-resume");
+  if(h && h.code && h.G){ w.hidden=false; b.textContent=`Reprendre ma partie ${h.code}`;
+    b.onclick=()=>{ if(!needNick()) return; O.host=true; O.code=h.code; O.G=h.G; enter(); }; }
+  else if(c && c.code){ w.hidden=false; b.textContent=`Revenir dans la partie ${c.code}`;
+    b.onclick=()=>{ if(!needNick()) return; O.host=false; O.code=c.code; enter(); }; }
+  else w.hidden=true;
+}
+
+$("o-create").onclick = () => {
+  if(!needNick()) return;
+  O.host = true; O.code = genCode();
+  O.G = {ph:"lobby", pl:[], pen:S.pen, lim:S.lim, th:S.theme, v:1, cur:0, w:"", wp:[], ch:null, end:null};
+  enter();
+};
+$("o-jform").addEventListener("submit", e => {
+  e.preventDefault();
+  if(!needNick()) return;
+  const c = $("o-code").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(c.length!==4){ oErr("Le code fait 4 caractères (lettres et chiffres)."); return; }
+  O.host = false; O.code = c; enter();
+});
+
+async function enter(){
+  oErr("");
+  let room;
+  try { room = await O.R.join("lac-"+O.code.toLowerCase()); }
+  catch(e){ oErr(e && e.code==="not_permitted" ? "Impossible d'entrer dans cette partie." : (e && e.code==="limit_reached" ? (e.message||"La partie est complète.") : "Le serveur ne répond pas. S'il était en veille, il démarre : réessaie dans 30 secondes.")); return; }
+  O.room = room; O.seen = {}; O.lobbyKey = ""; O.st = null; O.lastSt = null; O.pendV = -1; O.hostGone = false;
+  try { await room.presence({nick:O.nick, host:O.host?true:null, act:null, st:O.host?JSON.parse(JSON.stringify(O.G)):null}); } catch(e){}
+  if(O.host){
+    store.set("lac-host",{code:O.code, G:O.G}); store.set("lac-client",null);
+    $("o-pen").value=O.G.pen; $("o-lim").value=O.G.lim; $("o-theme").value=O.G.th;
+  } else store.set("lac-client",{code:O.code});
+  room.onPeers(onPeers, () => { oHome(); oErr("La connexion à la partie a été perdue. Rejoins-la avec le même code."); });
+  room.onConnection(c => { O.conn = c; oRender(); });
+  oRender();
+}
+
+function onPeers(ch){
+  if(!O.room) return;
+  const peers = ch.peers; O.peers = peers;
+  const mine = peers.find(p=>p.sameTab); if(mine) O.me = mine.peer;
+  if(O.host){ hostProcess(peers); O.st = O.G; }
+  else {
+    const h = peers.find(p=>!p.sameTab && p.presence && p.presence.host===true && p.presence.st && typeof p.presence.st==="object" && Array.isArray(p.presence.st.pl));
+    if(h){ O.st = h.presence.st; O.lastSt = O.st; O.hostGone = false; }
+    else { O.st = O.lastSt; O.hostGone = !!O.lastSt; }
+  }
+  oRender();
+}
+
+/* --- Côté hôte --- */
+function oNext(i){ const P=O.G.pl, n=P.length; for(let s=1;s<=n;s++){ const j=(i+s)%n; if(!P[j].o) return j; } return i; }
+function bump(){
+  if(!O.G) return;
+  O.G.v++;
+  if(O.room) O.room.presence({st:JSON.parse(JSON.stringify(O.G))}).catch(()=>{});
+  store.set("lac-host",{code:O.code, G:O.G});
+}
+function hostProcess(peers){
+  const G = O.G; let changed = false;
+  if(G.ph==="lobby"){
+    const list = peers.filter(p=>p.kind==="viewer" && p.presence && cleanNick(p.presence.nick))
+      .map(p=>({id:p.peer, n:cleanNick(p.presence.nick)}));
+    list.sort((a,b)=> a.id===O.me ? -1 : b.id===O.me ? 1 : 0);
+    const k = JSON.stringify(list.slice(0,8));
+    if(k!==O.lobbyKey){ O.lobbyKey=k; G.pl = list.slice(0,8).map(x=>({id:x.id, n:x.n, p:0, o:false, a:false})); changed = true; }
+    peers.forEach(p=>{ const a=p.presence&&p.presence.act; O.seen[p.peer] = Math.max(O.seen[p.peer]||0, a&&typeof a.n==="number"?a.n:0); });
+    if(changed) bump();
+    return;
+  }
+  const present = new Set(peers.map(p=>p.peer));
+  // Un joueur qui a rechargé sa page revient avec le même pseudo : on lui rend sa place.
+  peers.forEach(p=>{
+    if(G.pl.some(x=>x.id===p.peer)) return;
+    const n = cleanNick(p.presence && p.presence.nick); if(!n) return;
+    const seat = G.pl.find(x=>!present.has(x.id) && x.n===n);
+    if(seat){ seat.id = p.peer; const a=p.presence.act; O.seen[p.peer] = a&&typeof a.n==="number"?a.n:0; changed = true; }
+  });
+  peers.forEach(p=>{
+    if(p.sameTab) return;
+    const a = p.presence && p.presence.act;
+    const n = a && typeof a.n==="number" ? a.n : 0;
+    if(!(p.peer in O.seen)){ O.seen[p.peer] = n; return; }
+    if(n <= O.seen[p.peer]) return;
+    O.seen[p.peer] = n;
+    const idx = G.pl.findIndex(x=>x.id===p.peer);
+    if(idx>=0 && applyAct(idx, a)) changed = true;
+  });
+  G.pl.forEach(x=>{ const ab = !present.has(x.id); if(x.a!==ab){ x.a=ab; changed=true; } });
+  if(changed) bump();
+}
+function oEndRound(loser, m, c){
+  const G=O.G, P=G.pl, p=P[loser];
+  p.p -= G.pen; if(p.p <= -G.lim) p.o = true;
+  const s = `${p.n} perd ${G.pen} points (total ${minus(p.p)}).${p.o?` ${p.n} est éliminé·e !`:""}`;
+  const th = G.th==="pays"?"pays":"capitale", mm = matchesIn(namesFor(G.th), G.w);
+  const ex = G.w ? (mm.total ? `Il fallait penser à : ${mm.list.join(", ")}${mm.total>mm.list.length?"…":""}` : `Aucun ${th} ne commence par ${G.w}.`) : "";
+  G.end = {l:loser, m, s, c, ex};
+  G.ph = P.filter(x=>!x.o).length<=1 ? "over" : "end";
+}
+function applyAct(i, a){
+  const G=O.G, P=G.pl, N=namesFor(G.th);
+  if(!a || typeof a.t!=="string") return false;
+  const v = a.v, th = G.th==="pays"?"pays":"capitale";
+  switch(a.t){
+    case "l":
+      if(G.ph!=="play" || i!==G.cur || typeof v!=="string" || !/^[A-Z]$/.test(v) || G.w.length>=40) return false;
+      G.w += v; G.wp.push(i);
+      if(N.has(G.w.toLowerCase())) oEndRound(i, `${P[i].n} a complété ${N.get(G.w.toLowerCase())} !`, "ko");
+      else G.cur = oNext(i);
+      return true;
+    case "u":
+      if(G.ph!=="play" || !G.w || G.wp[G.wp.length-1]!==i) return false;
+      G.w = G.w.slice(0,-1); G.cur = G.wp.pop(); return true;
+    case "c":
+      if(G.ph!=="play" || i!==G.cur || !G.w) return false;
+      G.ch = {d:i, t:oNext(i)}; G.ph = "chal"; return true;
+    case "b":
+      if(G.ph!=="chal" || i!==G.ch.d) return false;
+      G.ph = "play"; G.ch = null; return true;
+    case "g": {
+      if(G.ph!=="chal" || i!==G.ch.t || typeof v!=="string" || !v.trim()) return false;
+      const g = v.trim().slice(0,60), k = key(g), w = G.w.toLowerCase();
+      if(N.has(k) && k.startsWith(w)) oEndRound(G.ch.d, `${P[i].n} a trouvé ${N.get(k)} !`, "ok");
+      else if(N.has(k)) oEndRound(i, `${N.get(k)} ne commence pas par ${G.w}.`, "ko");
+      else oEndRound(i, `« ${g} » n'est pas un ${th} de la liste.`, "ko");
+      return true; }
+    case "x":
+      if(G.ph!=="chal" || i!==G.ch.t) return false;
+      oEndRound(i, `${P[i].n} ne trouve pas de ${th} qui commence par ${G.w}.`, "ko"); return true;
+    case "n":
+      if(G.ph!=="end") return false;
+      G.w=""; G.wp=[]; G.cur=oNext(G.end.l); G.ph="play"; G.end=null; G.ch=null; return true;
+  }
+  return false;
+}
+function hostStart(){
+  const G=O.G; if(!G || G.pl.length<2) return;
+  G.pl.forEach(x=>{x.p=0; x.o=false;});
+  G.ph="play"; G.cur=0; G.w=""; G.wp=[]; G.ch=null; G.end=null;
+  bump(); oRender();
+}
+$("o-start").onclick = hostStart;
+$("o-replay").onclick = hostStart;
+$("o-tolobby").onclick = () => { const G=O.G; if(!G) return; G.ph="lobby"; G.w=""; G.wp=[]; G.ch=null; G.end=null; O.lobbyKey=""; hostProcess(O.peers); bump(); oRender(); };
+$("o-skip").onclick = () => { const G=O.G; if(!O.host||!G||G.ph!=="play") return; G.cur=oNext(G.cur); bump(); oRender(); };
+$("o-pen").oninput = e => { if(O.host&&O.G&&O.G.ph==="lobby"){ O.G.pen=Math.max(1,+e.target.value||10); bump(); } };
+$("o-lim").oninput = e => { if(O.host&&O.G&&O.G.ph==="lobby"){ O.G.lim=Math.max(1,+e.target.value||30); bump(); } };
+$("o-theme").onchange = e => { if(O.host&&O.G&&O.G.ph==="lobby"){ O.G.th=e.target.value==="cap"?"cap":"pays"; bump(); } };
+
+/* --- Coups d'un joueur --- */
+function act(t, v){
+  if(O.host){
+    const i = O.G.pl.findIndex(x=>x.id===O.me); if(i<0) return;
+    if(applyAct(i,{t,v})) bump();
+    oRender(); return;
+  }
+  if(!O.room || !O.st) return;
+  O.seq++; O.pendV = O.st.v; O.pendUntil = Date.now()+4000;
+  O.room.presence({act:{n:O.seq, t, v: v===undefined ? null : v}}).catch(()=>{});
+  setTimeout(oRender, 4100); oRender();
+}
+$("o-kb").addEventListener("click", e => { const b=e.target.closest("[data-l]"); if(b && !b.disabled) act("l", b.dataset.l); });
+$("o-undo").onclick = () => act("u");
+$("o-cat").onclick = () => act("c");
+$("o-back").onclick = () => act("b");
+$("o-giveup").onclick = () => act("x");
+$("o-next").onclick = () => act("n");
+$("o-gform").addEventListener("submit", e => { e.preventDefault(); const g=$("o-guess").value.trim(); if(g){ act("g", g.slice(0,60)); $("o-guess").value=""; } });
+document.addEventListener("keydown", e => {
+  if($("v-ligne").hidden || $("o-game").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  if(/^[a-z]$/i.test(e.key)){ const b=$("o-kb").querySelector(`[data-l="${e.key.toUpperCase()}"]`); if(b&&!b.disabled){ act("l", e.key.toUpperCase()); e.preventDefault(); } }
+});
+$("o-copy").onclick = () => {
+  const b=$("o-copy");
+  navigator.clipboard.writeText(O.code).then(()=>{ b.textContent="Code copié"; setTimeout(()=>b.textContent="Copier le code",2000); })
+    .catch(()=>{ const r=document.createRange(); r.selectNodeContents($("o-codeshow")); const s=getSelection(); s.removeAllRanges(); s.addRange(r); });
+};
+$("o-link").onclick = () => {
+  const b=$("o-link"), link = location.origin + location.pathname + "?code=" + O.code;
+  navigator.clipboard.writeText(link).then(()=>{ b.textContent="Lien copié"; setTimeout(()=>b.textContent="Copier le lien",2000); })
+    .catch(()=>{ $("o-wait").textContent = "Lien de la partie : " + link; });
+};
+function leaveOnline(){
+  if(O.room) O.room.leave().catch(()=>{});
+  store.set(O.host?"lac-host":"lac-client", null);
+  O.host=false; O.G=null; O.st=null; O.lastSt=null;
+  oHome();
+}
+["o-leave1","o-leave2"].forEach(id=>{
+  let t=null; const b=$(id);
+  b.onclick=()=>{
+    if(b.dataset.armed){ clearTimeout(t); delete b.dataset.armed; b.textContent="Quitter la partie"; leaveOnline(); return; }
+    b.dataset.armed="1"; b.textContent = O.host ? "Touche encore : la partie s'arrêtera pour tous" : "Touche encore pour confirmer";
+    t=setTimeout(()=>{ delete b.dataset.armed; b.textContent="Quitter la partie"; },3000);
+  };
+});
+
+/* --- Affichage --- */
+function oRender(){
+  if(!O.room) return;
+  const st = O.st;
+  if(!st || st.ph==="lobby"){ oShow("o-lobby"); renderLobby(st); return; }
+  oShow("o-game"); renderOGame(st);
+}
+function renderLobby(st){
+  $("o-codeshow").textContent = O.code;
+  const pl = st && Array.isArray(st.pl) ? st.pl : [];
+  $("o-plist").innerHTML = pl.length
+    ? pl.map((x,i)=>`<li><span>${esc(x.n)}</span><span class="meta">${[x.id===O.me?"toi":"", i===0?"hôte":""].filter(Boolean).join(" · ")}</span></li>`).join("")
+    : `<li><span class="meta">Personne pour l'instant.</span></li>`;
+  $("o-hostset").hidden = !O.host;
+  $("o-start").disabled = pl.length<2;
+  $("o-wait").textContent = O.host
+    ? (pl.length<2 ? "Donne le code à tes amis. Il faut au moins 2 joueurs." : `${pl.length} joueurs prêts (8 au maximum).`)
+    : (st ? `Paramètres : ${st.pen} points perdus par erreur, éliminé à ${minus(-st.lim)}, ${st.th==="pays"?"pays":"capitales"}. L'hôte va lancer la partie.`
+          : "En attente de l'hôte… Si rien ne s'affiche, vérifie le code.");
+}
+function renderOGame(st){
+  const P = st.pl, me = P.findIndex(x=>x.id===O.me), th = st.th==="pays"?"pays":"capitale";
+  const pending = O.pendV===st.v && Date.now()<O.pendUntil;
+  const can = !O.hostGone && !pending && me>=0 && O.conn!==false;
+  const name = i => (P[i] && P[i].n) || "?";
+  $("o-banner").hidden = !O.hostGone;
+  $("o-score").innerHTML = P.map((x,i)=>`<li class="${i===st.cur&&st.ph==="play"?"now":""} ${x.o?"out":""}"><span>${esc(x.n)}${i===me?" (toi)":""}${x.a?" · absent":""}</span><b>${minus(x.p)}</b></li>`).join("");
+  $("o-limtxt").textContent = `${st.pen} points perdus par erreur · éliminé à ${minus(-st.lim)}${me<0?" · tu regardes la partie":""}`;
+  const w = String(st.w||"");
+  const grew = w.length===O.lastW.length+1 && w.startsWith(O.lastW); O.lastW = w;
+  $("o-tiles").innerHTML = w ? [...w].map((c,i)=>`<span class="${grew&&i===w.length-1?"new":""}">${esc(c)}</span>`).join("") : `<em>Aucune lettre pour l'instant</em>`;
+  $("o-last").textContent = st.wp && st.wp.length ? `Dernière lettre : ${name(st.wp[st.wp.length-1])}` : `On forme le nom d'un ${th}.`;
+  ["play","chal","end","over"].forEach(ph=>$("op-"+ph).hidden = st.ph!==ph);
+
+  if(st.ph==="play"){
+    const my = me===st.cur;
+    $("o-ask").textContent = my ? "À toi de jouer" : "Au tour de";
+    $("o-turn").textContent = name(st.cur);
+    $("o-kb").querySelectorAll("button").forEach(b=>b.disabled = !(can&&my));
+    $("o-undo").disabled = !(can && st.wp && st.wp[st.wp.length-1]===me);
+    $("o-cat").disabled = !(can && my && w);
+    const absent = P[st.cur] && P[st.cur].a;
+    $("o-skip").hidden = !(O.host && absent);
+    $("o-skip").textContent = `Passer le tour de ${name(st.cur)}`;
+  } else if(st.ph==="chal" && st.ch){
+    const {d,t} = st.ch;
+    $("o-ask").textContent = "Langue au chat";
+    $("o-turn").textContent = me===t ? `À toi de citer un ${th} !` : `${name(t)} doit citer un ${th}`;
+    $("o-chalmsg").textContent = `${name(d)} donne sa langue au chat. ${me===t?"Tu dois":name(t)+" doit"} citer un ${th} qui commence par ${w}.`;
+    $("o-mine").hidden = me!==t;
+    $("o-guess").disabled = !can; $("o-giveup").disabled = !can;
+    $("o-gform").querySelector("button").disabled = !can;
+    $("o-back").hidden = me!==d; $("o-back").disabled = !can;
+  } else if((st.ph==="end"||st.ph==="over") && st.end){
+    const e = st.end;
+    const fill = (el, extra) => { el.textContent = e.m; const sm=document.createElement("small"); sm.textContent = e.s + (extra||""); el.appendChild(sm); };
+    if(st.ph==="end"){
+      $("o-ask").textContent = "Fin de la manche";
+      $("o-turn").textContent = `${name(e.l)} perd ${st.pen} points`;
+      $("o-endmsg").className = "fb " + (e.c==="ok"?"ok":"ko"); fill($("o-endmsg"));
+      $("o-ex").textContent = e.ex || "";
+      $("o-next").disabled = !can;
+    } else {
+      const win = P.find(x=>!x.o);
+      $("o-ask").textContent = "Fin de la partie";
+      $("o-turn").textContent = win ? `${win.n} gagne !` : "Partie terminée";
+      fill($("o-overmsg"), win ? ` ${win.n} est le dernier joueur en jeu. Bravo !` : "");
+      $("o-overhost").hidden = !O.host; $("o-overwait").hidden = O.host;
+    }
+  }
+  const n = O.peers.length;
+  $("o-conn").textContent = `${O.conn===false?"Reconnexion…":"Connecté"} · partie ${O.code} · ${n} personne${n>1?"s":""} sur la partie`;
+}
+
+O.R = createRoomClient();
+oHome();
+oShow("o-home");
+
+/* Démarrage */
+const startTab = store.get("lac-tab");
+showTab(["ligne","amis","solo"].includes(startTab) ? startTab : "ligne");
+// Un lien de partie (?code=ABCD) ouvre directement l'onglet « En ligne » avec le code rempli.
+const codeParam = new URLSearchParams(location.search).get("code");
+if(codeParam){ $("o-code").value = codeParam.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,4); showTab("ligne"); }
+renderStats(); next(); renderAmis();
+if(G && G.phase==="chal") fillChal();
+</script>
+
+</body>
+</html>

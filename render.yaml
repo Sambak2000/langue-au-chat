@@ -1,0 +1,10 @@
+# Configuration Render (« Blueprint ») : Render lit ce fichier et crée le service tout seul.
+services:
+  - type: web
+    name: langue-au-chat
+    runtime: node
+    plan: free
+    buildCommand: echo "Aucune dépendance à installer"
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    autoDeploy: true
