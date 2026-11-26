@@ -10,7 +10,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { attachWebSocketServer } = require("./websocket");
-const { createGame, processGame } = require("./game");
+const { createGame, processGame, checkTimeout, pauseTimer } = require("./game");
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -77,6 +77,15 @@ function isValidPresence(p) {
   try { return Buffer.byteLength(JSON.stringify(p)) <= MAX_PRESENCE_BYTES; } catch { return false; }
 }
 
+// Programme la fin du chrono de la partie.
+function scheduleTimeout(name, game) {
+  clearTimeout(game.timer);
+  if (!game.G.dl) return;
+  game.timer = setTimeout(() => {
+    if (rooms.has(name) && checkTimeout(game)) broadcast(name);
+  }, Math.max(0, game.G.dl - Date.now()) + 20);
+}
+
 // Crée la partie quand son créateur arrive, puis applique les coups reçus.
 function runArbiter(name) {
   const room = rooms.get(name);
@@ -99,7 +108,11 @@ function broadcast(name) {
   runArbiter(name);
   const peers = [...room].map(([peer, c]) => ({ peer, presence: c.presence }));
   const game = games.get(name);
-  if (game) peers.push({ peer: ARBITER, presence: { host: true, st: game.G } });
+  if (game) {
+    scheduleTimeout(name, game);
+    game.G.sn = Date.now(); // heure du serveur : les téléphones s'en servent pour afficher le chrono
+    peers.push({ peer: ARBITER, presence: { host: true, st: game.G } });
+  }
   const msg = JSON.stringify({ t: "peers", peers });
   for (const c of room.values()) if (c.ws.readyState === 1) c.ws.send(msg);
 }
@@ -114,7 +127,7 @@ function leaveRoom(ws) {
     if (room.size === 0) {
       rooms.delete(name);
       const game = games.get(name);
-      if (game) game.emptySince = Date.now();
+      if (game) { game.emptySince = Date.now(); clearTimeout(game.timer); pauseTimer(game); }
     } else broadcast(name);
   }
 }
@@ -178,7 +191,7 @@ setInterval(() => {
 setInterval(() => {
   const now = Date.now();
   for (const [name, game] of games) {
-    if (!rooms.has(name) && game.emptySince && now - game.emptySince > GAME_TTL_MS) games.delete(name);
+    if (!rooms.has(name) && game.emptySince && now - game.emptySince > GAME_TTL_MS) { clearTimeout(game.timer); games.delete(name); }
   }
 }, 60 * 1000).unref();
 

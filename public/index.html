@@ -15,15 +15,18 @@
 :root{
   --bg:#E6EEED; --surface:#F7FAF9; --ink:#132A2C; --muted:#56706F; --line:#C9D8D6;
   --accent:#B9740F; --accent-ink:#FFFFFF; --ok:#1F7A4D; --ok-bg:#DDF1E6; --ko:#B3261E; --ko-bg:#F8E1DE; --cat-bg:#F3E7D2;
+  --p0:#D1364A; --p1:#2B6FD6; --p2:#21894F; --p3:#C26A00; --p4:#8A3FB5; --p5:#0E8A99; --p6:#C0306E; --p7:#5F7417;
   --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
   --f-body:"Atkinson Hyperlegible",ui-sans-serif,system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0E1B1D; --surface:#152729; --ink:#E4EEED; --muted:#93AAA9; --line:#27403F;
-  --accent:#E3A43B; --accent-ink:#1A1206; --ok:#6FD39E; --ok-bg:#15372A; --ko:#F2948C; --ko-bg:#3E1C19; --cat-bg:#32291B; color-scheme:dark}}
+  --accent:#E3A43B; --accent-ink:#1A1206; --ok:#6FD39E; --ok-bg:#15372A; --ko:#F2948C; --ko-bg:#3E1C19; --cat-bg:#32291B;
+  --p0:#FF7586; --p1:#73A9FF; --p2:#5ED394; --p3:#FFAE4A; --p4:#C792F0; --p5:#4FD3E0; --p6:#FF79B4; --p7:#B9D15E; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0E1B1D; --surface:#152729; --ink:#E4EEED; --muted:#93AAA9; --line:#27403F;
-  --accent:#E3A43B; --accent-ink:#1A1206; --ok:#6FD39E; --ok-bg:#15372A; --ko:#F2948C; --ko-bg:#3E1C19; --cat-bg:#32291B; color-scheme:dark}
+  --accent:#E3A43B; --accent-ink:#1A1206; --ok:#6FD39E; --ok-bg:#15372A; --ko:#F2948C; --ko-bg:#3E1C19; --cat-bg:#32291B;
+  --p0:#FF7586; --p1:#73A9FF; --p2:#5ED394; --p3:#FFAE4A; --p4:#C792F0; --p5:#4FD3E0; --p6:#FF79B4; --p7:#B9D15E; color-scheme:dark}
 html,body{background:var(--bg);color:var(--ink)}
 body{font-family:var(--f-body);font-size:16px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
 .wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
@@ -88,6 +91,7 @@ ol.hist li span:last-child{color:var(--muted);font-variant-numeric:tabular-nums;
 .plist{display:flex;flex-direction:column;gap:8px}
 .prow{display:flex;gap:8px;align-items:center}
 .prow input{flex:1}
+ul.olist li span:first-child{display:flex;align-items:center;gap:8px}
 .prow .x{flex:none;width:44px;height:44px;padding:0;font-size:1.2rem}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -95,12 +99,22 @@ ol.hist li span:last-child{color:var(--muted);font-variant-numeric:tabular-nums;
 .score{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .score li{display:flex;align-items:center;gap:8px;padding:6px 11px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);font-size:.9rem}
 .score li b{font-variant-numeric:tabular-nums;font-family:var(--f-display)}
-.score li.now{border-color:var(--accent);background:var(--cat-bg);font-weight:700}
+.score li::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--pc,var(--muted))}
+.score li.now{border-color:var(--pc,var(--accent));background:var(--cat-bg);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--pc,var(--accent))}
+.dot{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;background:var(--pc,var(--muted))}
+.card.game{border-top:5px solid var(--pc,var(--line))}
+.timer{display:flex;align-items:center;gap:10px}
+.timer .bar{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.timer .bar i{display:block;height:100%;width:100%;background:var(--pc,var(--accent));transition:width .2s linear}
+.timer span{font:800 1.15rem var(--f-display);font-variant-numeric:tabular-nums;min-width:3.2ch;text-align:right}
+.timer.low span{color:var(--ko)}
+.timer.low .bar i{background:var(--ko)}
+@media (prefers-reduced-motion:reduce){.timer .bar i{transition:none}}
 .score li.out{opacity:.5;text-decoration:line-through}
-.turn{font-family:var(--f-display);font-weight:800;font-size:1.5rem;line-height:1.15;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+.turn{color:var(--pc,var(--ink));font-family:var(--f-display);font-weight:800;font-size:1.5rem;line-height:1.15;margin:0;text-wrap:balance;overflow-wrap:anywhere}
 .tiles{display:flex;flex-wrap:wrap;gap:6px;min-height:52px;align-items:center}
-.tiles span{width:40px;height:50px;display:grid;place-items:center;border-radius:9px;background:var(--bg);border:1.5px solid var(--line);font:800 1.6rem var(--f-display)}
-.tiles span.new{border-color:var(--accent);animation:pop .25s}
+.tiles span{width:40px;height:50px;display:grid;place-items:center;border-radius:9px;background:var(--bg);border:2px solid var(--pc,var(--line));color:var(--pc,var(--ink));font:800 1.6rem var(--f-display)}
+.tiles span.new{animation:pop .25s}
 .tiles em{color:var(--muted);font-style:normal}
 @keyframes pop{from{transform:scale(.6)}to{transform:scale(1)}}
 .kb{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
@@ -165,6 +179,7 @@ button{touch-action:manipulation}
           <label class="field"><span class="lbl">Mots à former</span>
             <select id="o-theme"><option value="pays">Pays</option><option value="cap">Capitales</option></select>
           </label>
+          <label class="field"><span class="lbl">Temps par tour</span><select id="o-tt"><option value="0">Sans chrono</option><option value="15">15 secondes</option><option value="20">20 secondes</option><option value="30">30 secondes</option><option value="45">45 secondes</option><option value="60">1 minute</option></select></label>
           <button class="btn primary" id="o-start" type="button">Lancer la partie</button>
         </div>
         <p class="meta" id="o-wait"></p>
@@ -179,12 +194,13 @@ button{touch-action:manipulation}
         <p class="meta" id="o-limtxt" style="margin-top:8px"></p>
         <p class="meta" id="o-used"></p>
       </div>
-      <section class="card" id="o-card">
+      <section class="card game" id="o-card">
         <div>
           <p class="ask" id="o-ask"></p>
           <p class="turn" id="o-turn"></p>
         </div>
         <div class="tiles" id="o-tiles" aria-live="polite"></div>
+        <div class="timer" id="o-timer" hidden><div class="bar"><i id="o-tbar"></i></div><span id="o-tsec"></span></div>
         <p class="meta" id="o-last"></p>
 
         <div class="view" id="op-play">
@@ -250,6 +266,7 @@ button{touch-action:manipulation}
         <label class="field"><span class="lbl">Mots à former</span>
           <select id="a-theme"><option value="pays">Pays</option><option value="cap">Capitales</option></select>
         </label>
+        <label class="field"><span class="lbl">Temps par tour</span><select id="a-tt"><option value="0">Sans chrono</option><option value="15">15 secondes</option><option value="20">20 secondes</option><option value="30">30 secondes</option><option value="45">45 secondes</option><option value="60">1 minute</option></select></label>
         <button class="btn primary" id="a-start" type="button">Lancer la partie</button>
       </section>
       <section class="rules">
@@ -259,6 +276,7 @@ button{touch-action:manipulation}
           <li>Celui qui donne la lettre qui complète un pays perd des points. Attention : NIGER est complet, même si NIGERIA existe.</li>
           <li>À ton tour, si tu penses que la dernière lettre ne mène à aucun pays, dis « Je donne ma langue au chat ».</li>
           <li>Le joueur précédent, celui qui a posé la dernière lettre, doit alors citer un pays qui commence par ces lettres. S'il échoue, il perd les points. S'il trouve, c'est toi qui les perds.</li>
+          <li>Chaque joueur a un temps limité (30 secondes par défaut) pour poser sa lettre ou pour répondre à une langue au chat. Si le temps est écoulé, il perd les points.</li>
           <li>Un pays complété ou trouvé est retiré de la liste jusqu'à la fin de la partie : on ne peut plus le compléter ni le proposer.</li>
           <li>Quand un joueur atteint la limite de points perdus, il est éliminé. Le dernier en jeu gagne.</li>
         </ul>
@@ -273,12 +291,13 @@ button{touch-action:manipulation}
         <p class="meta" id="a-used"></p>
       </div>
 
-      <section class="card" id="a-card">
+      <section class="card game" id="a-card">
         <div>
           <p class="ask" id="a-ask"></p>
           <p class="turn" id="a-turn"></p>
         </div>
         <div class="tiles" id="a-tiles" aria-live="polite"></div>
+        <div class="timer" id="a-timer" hidden><div class="bar"><i id="a-tbar"></i></div><span id="a-tsec"></span></div>
         <p class="meta" id="a-last"></p>
 
         <!-- Jouer une lettre -->
@@ -406,8 +425,22 @@ $("t-ligne").onclick=()=>showTab("ligne"); $("t-amis").onclick=()=>showTab("amis
 
 /* ================= ENTRE AMIS ================= */
 const minus = n => n<0 ? "−"+Math.abs(n) : String(n);
+// Couleur de chaque joueur selon sa place (8 couleurs), et chrono.
+const pc = i => `--pc:var(--p${((+i||0)%8+8)%8})`;
+const setPc = (el, i) => i==null || i<0 ? el.style.removeProperty("--pc") : el.style.setProperty("--pc", `var(--p${i%8})`);
+const ttLabel = tt => tt>0 ? `${tt} s par tour` : "sans chrono";
+function showTimer(prefix, remainingMs, totalS){
+  const box = $(prefix+"-timer");
+  if(remainingMs==null || !(totalS>0)){ box.hidden = true; return; }
+  const r = Math.max(0, remainingMs), sec = Math.ceil(r/1000);
+  box.hidden = false;
+  $(prefix+"-tsec").textContent = sec + " s";
+  $(prefix+"-tbar").style.width = Math.min(100, r/(totalS*10)) + "%";
+  box.classList.toggle("low", sec<=5);
+}
 
 let S = store.get("lac-setup") || {names:["Joueur 1","Joueur 2","Joueur 3"], pen:10, lim:30, theme:"pays"};
+if(S.tt===undefined) S.tt = 30;
 let G = store.get("lac-game") || null;   // partie en cours
 if(G && !Array.isArray(G.used)) G.used = [];
 let NAMES = buildNames(G ? G.theme : S.theme);
@@ -419,11 +452,12 @@ function save(){ store.set("lac-setup",S); store.set("lac-game",G); }
 function renderSetup(){
   $("a-plist").innerHTML = S.names.map((n,i)=>`
     <div class="prow">
+      <span class="dot" style="${pc(i)}"></span>
       <input id="p-${i}" type="text" value="${esc(n)}" aria-label="Nom du joueur ${i+1}" maxlength="20">
       <button class="btn x" type="button" data-rm="${i}" aria-label="Retirer ce joueur" ${S.names.length<=2?"disabled":""}>×</button>
     </div>`).join("");
   $("a-add").disabled = S.names.length>=8;
-  $("a-pen").value = S.pen; $("a-lim").value = S.lim; $("a-theme").value = S.theme;
+  $("a-pen").value = S.pen; $("a-lim").value = S.lim; $("a-theme").value = S.theme; $("a-tt").value = S.tt;
 }
 $("a-plist").addEventListener("input",e=>{ const i=+e.target.id.slice(2); if(!isNaN(i)){S.names[i]=e.target.value; save();} });
 $("a-plist").addEventListener("click",e=>{ const b=e.target.closest("[data-rm]"); if(!b) return; S.names.splice(+b.dataset.rm,1); save(); renderSetup(); });
@@ -431,10 +465,11 @@ $("a-add").onclick=()=>{ if(S.names.length<8){S.names.push("Joueur "+(S.names.le
 $("a-pen").oninput=e=>{S.pen=Math.max(1,+e.target.value||10); save();};
 $("a-lim").oninput=e=>{S.lim=Math.max(1,+e.target.value||30); save();};
 $("a-theme").onchange=e=>{S.theme=e.target.value; save();};
+$("a-tt").onchange=e=>{S.tt=+e.target.value||0; save();};
 
 function startGame(){
   const names = S.names.map((n,i)=>n.trim()||("Joueur "+(i+1)));
-  G = {players:names.map(name=>({name,pts:0,out:false})), cur:0, letters:[], pen:S.pen, lim:S.lim, theme:S.theme, phase:"play", end:null, chal:null, used:[]};
+  G = {players:names.map(name=>({name,pts:0,out:false})), cur:0, letters:[], pen:S.pen, lim:S.lim, theme:S.theme, tt:S.tt, dl:null, phase:"play", end:null, chal:null, used:[]};
   NAMES = buildNames(G.theme);
   save(); renderAmis();
 }
@@ -478,7 +513,26 @@ function addLetter(l){
   G.cur = nextOf(G.cur); save(); renderAmis();
 }
 
-let lastPhase = null;
+let lastPhase = null, lastSig = null;
+// Le chrono repart à chaque nouveau tour (joueur, lettre, langue au chat).
+function armLocalTimer(){
+  if(!G) return;
+  const sig = `${G.phase}|${G.cur}|${G.letters.length}|${G.chal?G.chal.t:""}`;
+  if(sig===lastSig) return;
+  lastSig = sig;
+  G.dl = (G.phase==="play"||G.phase==="chal") && G.tt>0 ? Date.now()+G.tt*1000 : null;
+  save();
+}
+setInterval(()=>{
+  if(!G || $("v-amis").hidden) return;
+  if(G.dl && Date.now()>=G.dl && (G.phase==="play"||G.phase==="chal")){
+    G.dl = null;
+    if(G.phase==="play") endRound(G.cur, `${esc(G.players[G.cur].name)} n'a pas joué à temps.`, "ko");
+    else endRound(G.chal.t, `${esc(G.players[G.chal.t].name)} n'a pas répondu à temps.`, "ko");
+    return;
+  }
+  showTimer("a", G.dl ? G.dl-Date.now() : null, G.tt);
+}, 200);
 function renderAmis(){
   const setup = !G;
   const ph = G ? G.phase : "setup";
@@ -487,12 +541,16 @@ function renderAmis(){
   lastPhase = ph;
   $("a-setup").hidden = !setup; $("a-game").hidden = setup;
   if(setup){ renderSetup(); return; }
+  armLocalTimer();
+  showTimer("a", G.dl ? G.dl-Date.now() : null, G.tt);
   const P = G.players;
-  $("a-score").innerHTML = P.map((p,i)=>`<li class="${i===G.cur&&G.phase==="play"?"now":""} ${p.out?"out":""}"><span>${esc(p.name)}</span><b>${minus(p.pts)}</b></li>`).join("");
-  $("a-limtxt").textContent = `${G.pen} points perdus par erreur · éliminé à ${minus(-G.lim)}`;
+  const actor = G.phase==="play" ? G.cur : G.phase==="chal" ? G.chal.t : G.phase==="end" ? G.end.loser : active()[0];
+  setPc($("a-card"), actor);
+  $("a-score").innerHTML = P.map((p,i)=>`<li style="${pc(i)}" class="${i===actor&&(G.phase==="play"||G.phase==="chal")?"now":""} ${p.out?"out":""}"><span>${esc(p.name)}</span><b>${minus(p.pts)}</b></li>`).join("");
+  $("a-limtxt").textContent = `${G.pen} points perdus par erreur · éliminé à ${minus(-G.lim)} · ${ttLabel(G.tt||0)}`;
   $("a-used").textContent = usedText(G.used, thing());
   const w = word();
-  $("a-tiles").innerHTML = w ? [...w].map((c,i)=>`<span class="${lastAdded&&i===w.length-1?"new":""}">${c}</span>`).join("") : `<em>Aucune lettre pour l'instant</em>`;
+  $("a-tiles").innerHTML = w ? G.letters.map((x,i)=>`<span style="${pc(x.p)}" title="${esc(P[x.p].name)}" class="${lastAdded&&i===w.length-1?"new":""}">${esc(x.l)}</span>`).join("") : `<em>Aucune lettre pour l'instant</em>`;
   lastAdded = false;
   $("a-last").textContent = G.letters.length ? `Dernière lettre : ${P[G.letters.at(-1).p].name}` : `On forme le nom d'un ${thing()}.`;
 
@@ -720,7 +778,7 @@ function onPeers(ch){
   O.peers = peers.filter(p=>p.peer!=="arbitre");
   const mine = peers.find(p=>p.sameTab); if(mine) O.me = mine.peer;
   const h = peers.find(p=>p.peer==="arbitre" && p.presence && p.presence.host===true && p.presence.st && Array.isArray(p.presence.st.pl));
-  if(h){ O.st = h.presence.st; O.lastSt = O.st; O.lost = false; }
+  if(h){ O.st = h.presence.st; O.lastSt = O.st; O.lost = false; if(typeof O.st.sn==="number") O.off = O.st.sn - Date.now(); }
   else { O.st = O.lastSt; O.lost = !!O.lastSt; }
   oRender();
 }
@@ -745,8 +803,14 @@ $("o-start").onclick = () => act("s");
 $("o-replay").onclick = () => act("r");
 $("o-tolobby").onclick = () => act("o");
 $("o-skip").onclick = () => act("k");
-const sendSettings = () => act("p", {pen:+$("o-pen").value||10, lim:+$("o-lim").value||30, th:$("o-theme").value});
-$("o-pen").onchange = sendSettings; $("o-lim").onchange = sendSettings; $("o-theme").onchange = sendSettings;
+const sendSettings = () => act("p", {pen:+$("o-pen").value||10, lim:+$("o-lim").value||30, th:$("o-theme").value, tt:+$("o-tt").value||0});
+$("o-pen").onchange = sendSettings; $("o-lim").onchange = sendSettings; $("o-theme").onchange = sendSettings; $("o-tt").onchange = sendSettings;
+// Chrono en ligne : la fin du tour vient du serveur (corrigée de l'écart d'horloge).
+setInterval(()=>{
+  const st = O.st;
+  if(!O.room || !st || $("o-game").hidden) return;
+  showTimer("o", st.dl ? st.dl - (Date.now() + (O.off||0)) : null, st.tt);
+}, 200);
 
 document.addEventListener("keydown", e => {
   if($("v-ligne").hidden || $("o-game").hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
@@ -790,18 +854,19 @@ function renderLobby(st){
   const pl = st && Array.isArray(st.pl) ? st.pl : [];
   const admin = isAdmin();
   $("o-plist").innerHTML = pl.length
-    ? pl.map(x=>`<li><span>${esc(x.n)}</span><span class="meta">${[x.id===O.me?"toi":"", x.id===st.admin?"hôte":""].filter(Boolean).join(" · ")}</span></li>`).join("")
+    ? pl.map((x,i)=>`<li><span><i class="dot" style="${pc(i)}"></i>${esc(x.n)}</span><span class="meta">${[x.id===O.me?"toi":"", x.id===st.admin?"hôte":""].filter(Boolean).join(" · ")}</span></li>`).join("")
     : `<li><span class="meta">Personne pour l'instant.</span></li>`;
   $("o-hostset").hidden = !admin;
   if(st && admin){
     if(document.activeElement!==$("o-pen")) $("o-pen").value = st.pen;
     if(document.activeElement!==$("o-lim")) $("o-lim").value = st.lim;
     if(document.activeElement!==$("o-theme")) $("o-theme").value = st.th;
+    if(document.activeElement!==$("o-tt")) $("o-tt").value = String(st.tt ?? 30);
   }
   $("o-start").disabled = pl.length<2;
   $("o-wait").textContent = O.lost ? "La partie n'existe plus sur le serveur (il a peut-être redémarré). Quittez et créez-en une nouvelle."
     : admin ? (pl.length<2 ? "Donne le code à tes amis. Il faut au moins 2 joueurs." : `${pl.length} joueurs prêts (8 au maximum).`)
-    : st ? `Paramètres : ${st.pen} points perdus par erreur, éliminé à ${minus(-st.lim)}, ${st.th==="pays"?"pays":"capitales"}. L'hôte va lancer la partie.`
+    : st ? `Paramètres : ${st.pen} points perdus par erreur, éliminé à ${minus(-st.lim)}, ${st.th==="pays"?"pays":"capitales"}, ${ttLabel(st.tt||0)}. L'hôte va lancer la partie.`
     : "Aucune partie avec ce code pour l'instant. Vérifie le code, ou attends que l'hôte la crée.";
 }
 function renderOGame(st){
@@ -814,12 +879,15 @@ function renderOGame(st){
   const name = i => (P[i] && P[i].n) || "?";
   $("o-banner").hidden = !O.lost;
   $("o-banner").textContent = "La partie n'existe plus sur le serveur (il a peut-être redémarré). Quittez et créez-en une nouvelle.";
-  $("o-score").innerHTML = P.map((x,i)=>`<li class="${i===st.cur&&st.ph==="play"?"now":""} ${x.o?"out":""}"><span>${esc(x.n)}${i===me?" (toi)":""}${x.a?" · absent":""}</span><b>${minus(x.p)}</b></li>`).join("");
-  $("o-limtxt").textContent = `${st.pen} points perdus par erreur · éliminé à ${minus(-st.lim)}${me<0?" · tu regardes la partie":""}`;
+  const actor = st.ph==="play" ? st.cur : st.ph==="chal"&&st.ch ? st.ch.t : st.ph==="end"&&st.end ? st.end.l : P.findIndex(x=>!x.o);
+  setPc($("o-card"), actor);
+  $("o-score").innerHTML = P.map((x,i)=>`<li style="${pc(i)}" class="${i===actor&&(st.ph==="play"||st.ph==="chal")?"now":""} ${x.o?"out":""}"><span>${esc(x.n)}${i===me?" (toi)":""}${x.a?" · absent":""}</span><b>${minus(x.p)}</b></li>`).join("");
+  $("o-limtxt").textContent = `${st.pen} points perdus par erreur · éliminé à ${minus(-st.lim)} · ${ttLabel(st.tt||0)}${me<0?" · tu regardes la partie":""}`;
+  showTimer("o", st.dl ? st.dl - (Date.now() + (O.off||0)) : null, st.tt);
   $("o-used").textContent = usedText(Array.isArray(st.used) ? st.used.filter(x=>typeof x==="string") : [], th);
   const w = String(st.w||"");
   const grew = w.length===O.lastW.length+1 && w.startsWith(O.lastW); O.lastW = w;
-  $("o-tiles").innerHTML = w ? [...w].map((c,i)=>`<span class="${grew&&i===w.length-1?"new":""}">${esc(c)}</span>`).join("") : `<em>Aucune lettre pour l'instant</em>`;
+  $("o-tiles").innerHTML = w ? [...w].map((c,i)=>{ const by = st.wp ? st.wp[i] : -1; return `<span style="${pc(by)}" title="${esc(name(by))}" class="${grew&&i===w.length-1?"new":""}">${esc(c)}</span>`; }).join("") : `<em>Aucune lettre pour l'instant</em>`;
   $("o-last").textContent = st.wp && st.wp.length ? `Dernière lettre : ${name(st.wp[st.wp.length-1])}` : `On forme le nom d'un ${th}.`;
   ["play","chal","end","over"].forEach(ph=>$("op-"+ph).hidden = st.ph!==ph);
 

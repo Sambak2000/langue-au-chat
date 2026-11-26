@@ -9,6 +9,7 @@ const { key, buildNames } = require("./public/game-data.js");
 
 const NAMES = { pays: buildNames("pays"), cap: buildNames("cap") };
 const MAX_PLAYERS = 8;
+const TURN_TIMES = [0, 15, 20, 30, 45, 60];
 
 const minus = (n) => (n < 0 ? "−" + Math.abs(n) : String(n));
 const cleanNick = (s) =>
@@ -21,6 +22,7 @@ function readSettings(cfg) {
     pen: clampInt(cfg.pen, 1, 100, 10),
     lim: clampInt(cfg.lim, 1, 500, 30),
     th: cfg.th === "cap" ? "cap" : "pays",
+    tt: TURN_TIMES.includes(Number(cfg.tt)) ? Number(cfg.tt) : 30, // secondes par tour, 0 = sans chrono
   };
 }
 
@@ -38,7 +40,9 @@ function createGame(adminPeer, cfg) {
     seen: {},          // dernier numéro de coup traité, par personne
     lobbyKey: "",
     emptySince: null,  // pour supprimer les parties abandonnées
-    G: { ph: "lobby", pl: [], admin: adminPeer, creator: adminPeer, pen: s.pen, lim: s.lim, th: s.th,
+    sig: null,         // tour en cours, pour savoir quand relancer le chrono
+    G: { ph: "lobby", pl: [], admin: adminPeer, creator: adminPeer, pen: s.pen, lim: s.lim, th: s.th, tt: s.tt,
+         dl: null, // fin du chrono (horodatage du serveur, en ms)
          v: 1, cur: 0, w: "", wp: [], ch: null, end: null, used: [] },
   };
 }
@@ -149,6 +153,37 @@ function currentAdmin(game, presentIds, lobbyList) {
   return first ? first.id : G.creator;
 }
 
+/* --- Chrono ---
+   Un nouveau tour commence quand change : la phase, le joueur qui doit jouer, le nombre de lettres
+   ou le joueur qui doit répondre à une langue au chat. Le chrono repart alors à zéro. */
+function turnSignature(G) {
+  return `${G.ph}|${G.cur}|${G.w.length}|${G.ch ? G.ch.t : ""}`;
+}
+function rearmTimer(game) {
+  const G = game.G, s = turnSignature(G);
+  if (s === game.sig) return false;
+  game.sig = s;
+  const running = (G.ph === "play" || G.ph === "chal") && G.tt > 0;
+  const dl = running ? Date.now() + G.tt * 1000 : null;
+  if (dl === G.dl) return false;
+  G.dl = dl;
+  return true;
+}
+// Met le chrono en pause (personne dans la partie) ; il repart en entier au retour des joueurs.
+function pauseTimer(game) { game.sig = null; game.G.dl = null; }
+
+// Temps écoulé : le joueur qui devait jouer (ou répondre) perd les points de la manche.
+function checkTimeout(game) {
+  const G = game.G;
+  if (!G.dl || Date.now() < G.dl - 50) return false;
+  if (G.ph === "play" && G.pl[G.cur]) endRound(G, G.cur, `${G.pl[G.cur].n} n'a pas joué à temps.`, "ko");
+  else if (G.ph === "chal" && G.ch && G.pl[G.ch.t]) endRound(G, G.ch.t, `${G.pl[G.ch.t].n} n'a pas répondu à temps.`, "ko");
+  else { G.dl = null; return false; }
+  rearmTimer(game);
+  G.v++;
+  return true;
+}
+
 // Lit les présences de tout le monde, applique les nouveaux coups. Renvoie true si l'état a changé.
 function processGame(game, peers) {
   const G = game.G;
@@ -209,8 +244,9 @@ function processGame(game, peers) {
     for (const x of G.pl) { const ab = !presentIds.has(x.id); if (x.a !== ab) { x.a = ab; changed = true; } }
   }
 
+  if (rearmTimer(game)) changed = true;
   if (changed) G.v++;
   return changed;
 }
 
-module.exports = { createGame, processGame, readSettings };
+module.exports = { createGame, processGame, readSettings, checkTimeout, pauseTimer };

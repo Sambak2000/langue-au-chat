@@ -2,7 +2,7 @@
 
 Jeu de lettres sur les pays et capitales du monde, à jouer entre amis.
 
-Chacun son tour, on ajoute une lettre. Celui qui complète un pays perd des points. Si tu penses que le mot est faux ou que le joueur suivant ne trouvera pas, tu dis « Je donne ma langue au chat ». Le joueur suivant doit alors citer un pays qui commence par ces lettres. S'il trouve, c'est toi qui perds les points. Sinon, c'est lui. Le dernier joueur qui n'est pas éliminé gagne.
+Chacun son tour, on ajoute une lettre. Celui qui complète un pays perd des points. Si tu penses que le mot est faux ou que le joueur suivant ne trouvera pas, tu dis « Je donne ma langue au chat ». Le joueur suivant doit alors citer un pays qui commence par ces lettres. S'il trouve, c'est toi qui perds les points. Sinon, c'est lui. Le dernier joueur qui n'est pas éliminé gagne. Chaque tour est chronométré (30 secondes par défaut, réglable) : si le temps est écoulé, le joueur perd les points. Chaque joueur a sa couleur, et chaque lettre posée prend la couleur de celui qui l'a jouée.
 
 Trois façons de jouer :
 
@@ -105,7 +105,7 @@ flowchart LR
 ```
 
 - **Le serveur** (`server.js`) sert la page et relaie, pour chaque partie, la « présence » de chaque personne connectée : un petit objet JSON de 4 Ko au plus.
-- **L'arbitre** (`game.js`) tourne sur le serveur. Il lit les coups des joueurs (lettre, langue au chat, proposition), applique les règles, compte les points et publie l'état de la partie. La partie continue donc même si un joueur, hôte compris, ferme son écran.
+- **L'arbitre** (`game.js`) tourne sur le serveur. Il lit les coups des joueurs (lettre, langue au chat, proposition), applique les règles, gère le chrono de chaque tour, compte les points et publie l'état de la partie. La partie continue donc même si un joueur, hôte compris, ferme son écran.
 - **L'hôte** est celui qui a créé la partie : il règle et lance la partie, et peut passer le tour d'un joueur absent. S'il s'en va, le premier joueur présent devient hôte ; il reprend ce rôle à son retour.
 - **La liste des pays** (`public/game-data.js`) est partagée entre la page et le serveur.
 - **Le protocole WebSocket** est écrit à la main dans `websocket.js` (RFC 6455) : poignée de main, trames, fragmentation, ping/pong, fermeture.
