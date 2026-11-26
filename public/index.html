@@ -175,6 +175,7 @@ ol.hist li span:last-child{color:var(--muted);font-variant-numeric:tabular-nums;
       <div>
         <ul class="score" id="o-score"></ul>
         <p class="meta" id="o-limtxt" style="margin-top:8px"></p>
+        <p class="meta" id="o-used"></p>
       </div>
       <section class="card">
         <div>
@@ -256,6 +257,7 @@ ol.hist li span:last-child{color:var(--muted);font-variant-numeric:tabular-nums;
           <li>Celui qui donne la lettre qui complète un pays perd des points. Attention : NIGER est complet, même si NIGERIA existe.</li>
           <li>À ton tour, si tu penses que le mot est faux ou que le joueur suivant ne trouvera pas, dis « Je donne ma langue au chat ».</li>
           <li>Le joueur suivant doit alors citer un pays qui commence par ces lettres. S'il échoue, il perd les points. S'il trouve, c'est toi qui les perds.</li>
+          <li>Un pays complété ou trouvé est retiré de la liste jusqu'à la fin de la partie : on ne peut plus le compléter ni le proposer.</li>
           <li>Quand un joueur atteint la limite de points perdus, il est éliminé. Le dernier en jeu gagne.</li>
         </ul>
       </section>
@@ -266,6 +268,7 @@ ol.hist li span:last-child{color:var(--muted);font-variant-numeric:tabular-nums;
       <div>
         <ul class="score" id="a-score"></ul>
         <p class="meta" id="a-limtxt" style="margin-top:8px"></p>
+        <p class="meta" id="a-used"></p>
       </div>
 
       <section class="card" id="a-card">
@@ -450,7 +453,7 @@ function buildNames(theme){
   const m = new Map();
   DATA.forEach(d=>{
     const list = theme==="pays" ? [d.p,...d.ap] : [d.c,...d.ac];
-    list.forEach(n=>{ if(n===n.toUpperCase()) return; const k=key(n); if(k&&!m.has(k)) m.set(k,n); });
+    list.forEach(n=>{ if(n===n.toUpperCase()) return; const k=key(n); if(k&&!m.has(k)) m.set(k,list[0]); });
   });
   return m;
 }
@@ -458,6 +461,7 @@ const minus = n => n<0 ? "−"+Math.abs(n) : String(n);
 
 let S = store.get("lac-setup") || {names:["Joueur 1","Joueur 2","Joueur 3"], pen:10, lim:30, theme:"pays"};
 let G = store.get("lac-game") || null;   // partie en cours
+if(G && !Array.isArray(G.used)) G.used = [];
 let NAMES = buildNames(G ? G.theme : S.theme);
 let lastAdded = false;
 
@@ -482,7 +486,7 @@ $("a-theme").onchange=e=>{S.theme=e.target.value; save();};
 
 function startGame(){
   const names = S.names.map((n,i)=>n.trim()||("Joueur "+(i+1)));
-  G = {players:names.map(name=>({name,pts:0,out:false})), cur:0, letters:[], pen:S.pen, lim:S.lim, theme:S.theme, phase:"play", end:null, chal:null};
+  G = {players:names.map(name=>({name,pts:0,out:false})), cur:0, letters:[], pen:S.pen, lim:S.lim, theme:S.theme, phase:"play", end:null, chal:null, used:[]};
   NAMES = buildNames(G.theme);
   save(); renderAmis();
 }
@@ -493,8 +497,10 @@ const active = () => G.players.map((p,i)=>i).filter(i=>!G.players[i].out);
 function nextOf(i){ const n=G.players.length; for(let s=1;s<=n;s++){const j=(i+s)%n; if(!G.players[j].out) return j;} return i; }
 const word = () => G.letters.map(x=>x.l).join("");
 const thing = () => G.theme==="pays" ? "pays" : "capitale";
-function matchesIn(map, prefix, max=6){ const out=[]; for(const [k,n] of map){ if(k.startsWith(prefix.toLowerCase())) out.push(n); } out.sort((a,b)=>a.length-b.length); return {list:out.slice(0,max), total:out.length}; }
-const matches = (prefix, max) => matchesIn(NAMES, prefix, max);
+// Un pays déjà trouvé dans la partie est retiré de la liste : il n'est plus proposé ni accepté.
+function matchesIn(map, prefix, max=6, used=[]){ const out=new Set(); for(const [k,n] of map){ if(k.startsWith(prefix.toLowerCase()) && !used.includes(n)) out.add(n); } const arr=[...out].sort((a,b)=>a.length-b.length); return {list:arr.slice(0,max), total:arr.length}; }
+const matches = (prefix, max) => matchesIn(NAMES, prefix, max, (G && G.used) || []);
+const usedText = (used, th) => used && used.length ? `Déjà trouvés (${used.length}), retirés de la liste : ${used.join(", ")}` : `Aucun ${th} trouvé pour l'instant.`;
 
 function penalize(i){
   const p = G.players[i]; p.pts -= G.pen;
@@ -516,7 +522,8 @@ function addLetter(l){
   if(!G||G.phase!=="play") return;
   G.letters.push({l, p:G.cur}); lastAdded = true;
   const w = word().toLowerCase();
-  if(NAMES.has(w)){
+  if(NAMES.has(w) && !G.used.includes(NAMES.get(w))){
+    G.used.push(NAMES.get(w));
     endRound(G.cur, `${esc(G.players[G.cur].name)} a complété <b>${esc(NAMES.get(w))}</b> !`, "ko");
     return;
   }
@@ -530,6 +537,7 @@ function renderAmis(){
   const P = G.players;
   $("a-score").innerHTML = P.map((p,i)=>`<li class="${i===G.cur&&G.phase==="play"?"now":""} ${p.out?"out":""}"><span>${esc(p.name)}</span><b>${minus(p.pts)}</b></li>`).join("");
   $("a-limtxt").textContent = `${G.pen} points perdus par erreur · éliminé à ${minus(-G.lim)}`;
+  $("a-used").textContent = usedText(G.used, thing());
   const w = word();
   $("a-tiles").innerHTML = w ? [...w].map((c,i)=>`<span class="${lastAdded&&i===w.length-1?"new":""}">${c}</span>`).join("") : `<em>Aucune lettre pour l'instant</em>`;
   lastAdded = false;
@@ -586,7 +594,10 @@ $("a-gform").addEventListener("submit",e=>{
   e.preventDefault();
   const g = $("a-guess").value.trim(); if(!g) return;
   const k = key(g), w = word().toLowerCase(), P=G.players, {d,t}=G.chal;
-  if(NAMES.has(k) && k.startsWith(w)){
+  if(NAMES.has(k) && G.used.includes(NAMES.get(k))){
+    endRound(t, `${esc(NAMES.get(k))} a déjà été trouvé dans cette partie : il ne compte plus.`, "ko");
+  } else if(NAMES.has(k) && k.startsWith(w)){
+    G.used.push(NAMES.get(k));
     endRound(d, `${esc(P[t].name)} a trouvé <b>${esc(NAMES.get(k))}</b> !`, "ok");
   } else if(NAMES.has(k)){
     endRound(t, `${esc(NAMES.get(k))} ne commence pas par ${word()}.`, "ko");
@@ -729,7 +740,7 @@ function oHome(){
 $("o-create").onclick = () => {
   if(!needNick()) return;
   O.host = true; O.code = genCode();
-  O.G = {ph:"lobby", pl:[], pen:S.pen, lim:S.lim, th:S.theme, v:1, cur:0, w:"", wp:[], ch:null, end:null};
+  O.G = {ph:"lobby", pl:[], pen:S.pen, lim:S.lim, th:S.theme, v:1, cur:0, w:"", wp:[], ch:null, end:null, used:[]};
   enter();
 };
 $("o-jform").addEventListener("submit", e => {
@@ -814,7 +825,7 @@ function oEndRound(loser, m, c){
   const G=O.G, P=G.pl, p=P[loser];
   p.p -= G.pen; if(p.p <= -G.lim) p.o = true;
   const s = `${p.n} perd ${G.pen} points (total ${minus(p.p)}).${p.o?` ${p.n} est éliminé·e !`:""}`;
-  const th = G.th==="pays"?"pays":"capitale", mm = matchesIn(namesFor(G.th), G.w);
+  const th = G.th==="pays"?"pays":"capitale", mm = matchesIn(namesFor(G.th), G.w, 6, G.used || []);
   const ex = G.w ? (mm.total ? `Il fallait penser à : ${mm.list.join(", ")}${mm.total>mm.list.length?"…":""}` : `Aucun ${th} ne commence par ${G.w}.`) : "";
   G.end = {l:loser, m, s, c, ex};
   G.ph = P.filter(x=>!x.o).length<=1 ? "over" : "end";
@@ -822,12 +833,16 @@ function oEndRound(loser, m, c){
 function applyAct(i, a){
   const G=O.G, P=G.pl, N=namesFor(G.th);
   if(!a || typeof a.t!=="string") return false;
+  if(!Array.isArray(G.used)) G.used = [];
   const v = a.v, th = G.th==="pays"?"pays":"capitale";
   switch(a.t){
     case "l":
       if(G.ph!=="play" || i!==G.cur || typeof v!=="string" || !/^[A-Z]$/.test(v) || G.w.length>=40) return false;
       G.w += v; G.wp.push(i);
-      if(N.has(G.w.toLowerCase())) oEndRound(i, `${P[i].n} a complété ${N.get(G.w.toLowerCase())} !`, "ko");
+      if(N.has(G.w.toLowerCase()) && !G.used.includes(N.get(G.w.toLowerCase()))){
+        G.used.push(N.get(G.w.toLowerCase()));
+        oEndRound(i, `${P[i].n} a complété ${N.get(G.w.toLowerCase())} !`, "ko");
+      }
       else G.cur = oNext(i);
       return true;
     case "u":
@@ -842,7 +857,8 @@ function applyAct(i, a){
     case "g": {
       if(G.ph!=="chal" || i!==G.ch.t || typeof v!=="string" || !v.trim()) return false;
       const g = v.trim().slice(0,60), k = key(g), w = G.w.toLowerCase();
-      if(N.has(k) && k.startsWith(w)) oEndRound(G.ch.d, `${P[i].n} a trouvé ${N.get(k)} !`, "ok");
+      if(N.has(k) && G.used.includes(N.get(k))) oEndRound(i, `${N.get(k)} a déjà été trouvé dans cette partie : il ne compte plus.`, "ko");
+      else if(N.has(k) && k.startsWith(w)){ G.used.push(N.get(k)); oEndRound(G.ch.d, `${P[i].n} a trouvé ${N.get(k)} !`, "ok"); }
       else if(N.has(k)) oEndRound(i, `${N.get(k)} ne commence pas par ${G.w}.`, "ko");
       else oEndRound(i, `« ${g} » n'est pas un ${th} de la liste.`, "ko");
       return true; }
@@ -858,6 +874,7 @@ function applyAct(i, a){
 function hostStart(){
   const G=O.G; if(!G || G.pl.length<2) return;
   G.pl.forEach(x=>{x.p=0; x.o=false;});
+  G.used = [];
   G.ph="play"; G.cur=0; G.w=""; G.wp=[]; G.ch=null; G.end=null;
   bump(); oRender();
 }
@@ -946,6 +963,7 @@ function renderOGame(st){
   $("o-banner").hidden = !O.hostGone;
   $("o-score").innerHTML = P.map((x,i)=>`<li class="${i===st.cur&&st.ph==="play"?"now":""} ${x.o?"out":""}"><span>${esc(x.n)}${i===me?" (toi)":""}${x.a?" · absent":""}</span><b>${minus(x.p)}</b></li>`).join("");
   $("o-limtxt").textContent = `${st.pen} points perdus par erreur · éliminé à ${minus(-st.lim)}${me<0?" · tu regardes la partie":""}`;
+  $("o-used").textContent = usedText(Array.isArray(st.used) ? st.used.filter(x=>typeof x==="string") : [], th);
   const w = String(st.w||"");
   const grew = w.length===O.lastW.length+1 && w.startsWith(O.lastW); O.lastW = w;
   $("o-tiles").innerHTML = w ? [...w].map((c,i)=>`<span class="${grew&&i===w.length-1?"new":""}">${esc(c)}</span>`).join("") : `<em>Aucune lettre pour l'instant</em>`;
