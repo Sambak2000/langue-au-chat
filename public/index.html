@@ -104,7 +104,9 @@ ol.hist li span:last-child{color:var(--muted);font-variant-numeric:tabular-nums;
 .tiles em{color:var(--muted);font-style:normal}
 @keyframes pop{from{transform:scale(.6)}to{transform:scale(1)}}
 .kb{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.kb button{aspect-ratio:1/1.05;max-width:100%;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:800 1.2rem var(--f-display);cursor:pointer;padding:0}
+button{touch-action:manipulation}
+.cooldown button{pointer-events:none}
+.kb button{-webkit-user-select:none;user-select:none;aspect-ratio:1/1.05;max-width:100%;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:800 1.2rem var(--f-display);cursor:pointer;padding:0}
 .kb button:active{background:var(--accent);color:var(--accent-ink)}
 .kb button:disabled{opacity:.4;cursor:default;background:transparent}
 .meta{color:var(--muted);font-size:.85rem;margin:0}
@@ -177,7 +179,7 @@ ol.hist li span:last-child{color:var(--muted);font-variant-numeric:tabular-nums;
         <p class="meta" id="o-limtxt" style="margin-top:8px"></p>
         <p class="meta" id="o-used"></p>
       </div>
-      <section class="card">
+      <section class="card" id="o-card">
         <div>
           <p class="ask" id="o-ask"></p>
           <p class="turn" id="o-turn"></p>
@@ -440,6 +442,19 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
+/* ---------- Anti « lettres fantômes » ----------
+   - le clavier est bloqué un court instant quand il réapparaît : un double appui sur
+     « Manche suivante » ou « Lancer la partie » ne tombe plus sur une lettre ;
+   - deux lettres à moins de 0,35 s d'écart : la seconde est ignorée (double appui) ;
+   - une touche maintenue enfoncée (répétition automatique) est ignorée ;
+   - la lettre touchée perd le focus, pour qu'Entrée ou Espace ne la rejouent pas. */
+const KB = {lockUntil:0, last:0};
+function kbLock(ms=700){ KB.lockUntil = Math.max(KB.lockUntil, Date.now()+ms); }
+// Quand l'écran de jeu change (nouvelle manche, langue au chat, fin de manche…),
+// tous ses boutons ignorent les appuis pendant 0,6 s.
+function cooldown(el, ms=600){ if(!el) return; el.classList.add("cooldown"); clearTimeout(el._cd); el._cd = setTimeout(()=>el.classList.remove("cooldown"), ms); }
+function kbAllow(){ const t=Date.now(); if(t<KB.lockUntil || t-KB.last<350) return false; KB.last=t; return true; }
+
 /* ---------- Onglets ---------- */
 function showTab(t){
   ["ligne","amis","solo"].forEach(x=>{ $("v-"+x).hidden = x!==t; $("t-"+x).setAttribute("aria-pressed",x===t); });
@@ -530,8 +545,13 @@ function addLetter(l){
   G.cur = nextOf(G.cur); save(); renderAmis();
 }
 
+let lastPhase = null;
 function renderAmis(){
   const setup = !G;
+  const ph = G ? G.phase : "setup";
+  if(ph==="play" && lastPhase!=="play") kbLock();
+  if(lastPhase!==null && ph!==lastPhase) cooldown($("a-card"));
+  lastPhase = ph;
   $("a-setup").hidden = !setup; $("a-game").hidden = setup;
   if(setup){ renderSetup(); return; }
   const P = G.players;
@@ -567,11 +587,11 @@ function renderAmis(){
 
 /* Clavier */
 $("a-kb").innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(c=>`<button type="button" data-l="${c}">${c}</button>`).join("");
-$("a-kb").addEventListener("click",e=>{ const b=e.target.closest("[data-l]"); if(b) addLetter(b.dataset.l); });
+$("a-kb").addEventListener("click",e=>{ const b=e.target.closest("[data-l]"); if(!b) return; b.blur(); if(kbAllow()) addLetter(b.dataset.l); });
 document.addEventListener("keydown",e=>{
-  if($("v-amis").hidden||!G||G.phase!=="play"||e.ctrlKey||e.metaKey||e.altKey) return;
+  if($("v-amis").hidden||!G||G.phase!=="play"||e.ctrlKey||e.metaKey||e.altKey||e.repeat) return;
   if(/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
-  if(/^[a-z]$/i.test(e.key)){ addLetter(e.key.toUpperCase()); e.preventDefault(); }
+  if(/^[a-z]$/i.test(e.key)){ e.preventDefault(); if(kbAllow()) addLetter(e.key.toUpperCase()); }
   if(e.key==="Backspace"){ $("a-undo").click(); e.preventDefault(); }
 });
 $("a-undo").onclick=()=>{ if(!G||G.phase!=="play"||!G.letters.length) return; const x=G.letters.pop(); G.cur=x.p; save(); renderAmis(); };
@@ -835,6 +855,8 @@ function applyAct(i, a){
   const G=O.G, P=G.pl, N=namesFor(G.th);
   if(!a || typeof a.t!=="string") return false;
   if(!Array.isArray(G.used)) G.used = [];
+  // Coup d'un autre joueur envoyé quand la partie était dans un autre état : ignoré.
+  if(a.ph !== undefined && (a.ph !== G.ph || a.wl !== G.w.length)) return false;
   const v = a.v, th = G.th==="pays"?"pays":"capitale";
   switch(a.t){
     case "l":
@@ -896,10 +918,11 @@ function act(t, v){
   }
   if(!O.room || !O.st) return;
   O.seq++; O.pendV = O.st.v; O.pendUntil = Date.now()+4000;
-  O.room.presence({act:{n:O.seq, t, v: v===undefined ? null : v}}).catch(()=>{});
+  // On joint l'état vu au moment du coup : l'hôte refuse un coup arrivé en retard.
+  O.room.presence({act:{n:O.seq, t, v: v===undefined ? null : v, ph:O.st.ph, wl:String(O.st.w||"").length}}).catch(()=>{});
   setTimeout(oRender, 4100); oRender();
 }
-$("o-kb").addEventListener("click", e => { const b=e.target.closest("[data-l]"); if(b && !b.disabled) act("l", b.dataset.l); });
+$("o-kb").addEventListener("click", e => { const b=e.target.closest("[data-l]"); if(!b) return; b.blur(); if(!b.disabled && kbAllow()) act("l", b.dataset.l); });
 $("o-undo").onclick = () => act("u");
 $("o-cat").onclick = () => act("c");
 $("o-back").onclick = () => act("b");
@@ -907,9 +930,9 @@ $("o-giveup").onclick = () => act("x");
 $("o-next").onclick = () => act("n");
 $("o-gform").addEventListener("submit", e => { e.preventDefault(); const g=$("o-guess").value.trim(); if(g){ act("g", g.slice(0,60)); $("o-guess").value=""; } });
 document.addEventListener("keydown", e => {
-  if($("v-ligne").hidden || $("o-game").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  if($("v-ligne").hidden || $("o-game").hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if(/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
-  if(/^[a-z]$/i.test(e.key)){ const b=$("o-kb").querySelector(`[data-l="${e.key.toUpperCase()}"]`); if(b&&!b.disabled){ act("l", e.key.toUpperCase()); e.preventDefault(); } }
+  if(/^[a-z]$/i.test(e.key)){ const b=$("o-kb").querySelector(`[data-l="${e.key.toUpperCase()}"]`); e.preventDefault(); if(b&&!b.disabled&&kbAllow()) act("l", e.key.toUpperCase()); }
 });
 $("o-copy").onclick = () => {
   const b=$("o-copy");
@@ -959,6 +982,10 @@ function renderLobby(st){
 function renderOGame(st){
   const P = st.pl, me = P.findIndex(x=>x.id===O.me), th = st.th==="pays"?"pays":"capitale";
   const pending = O.pendV===st.v && Date.now()<O.pendUntil;
+  const myTurnNow = st.ph==="play" && me===st.cur;
+  if(O.lastPh && O.lastPh!==st.ph) cooldown($("o-card"));
+  O.lastPh = st.ph;
+  queueMicrotask(()=>{ O.wasMyTurn = myTurnNow; });
   const can = !O.hostGone && !pending && me>=0 && O.conn!==false;
   const name = i => (P[i] && P[i].n) || "?";
   $("o-banner").hidden = !O.hostGone;
@@ -973,6 +1000,7 @@ function renderOGame(st){
 
   if(st.ph==="play"){
     const my = me===st.cur;
+    if(my && !O.wasMyTurn) kbLock(st.w ? 300 : 700);
     $("o-ask").textContent = my ? "À toi de jouer" : "Au tour de";
     $("o-turn").textContent = name(st.cur);
     $("o-kb").querySelectorAll("button").forEach(b=>b.disabled = !(can&&my));
