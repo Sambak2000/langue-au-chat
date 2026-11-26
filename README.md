@@ -96,25 +96,28 @@ L'image se base sur `node:22-alpine`, tourne avec un utilisateur non root et con
 
 ```mermaid
 flowchart LR
-  H["Téléphone de l'hôte<br/>(arbitre : règles, points)"] -- "état de la partie" --> S["Serveur Node.js<br/>WebSocket /ws"]
-  J1["Joueur 2"] -- "ses coups" --> S
-  J2["Joueur 3"] -- "ses coups" --> S
-  S -- "présence de tout le monde" --> H
-  S -- "présence de tout le monde" --> J1
-  S -- "présence de tout le monde" --> J2
+  J1["Joueur 1 (hôte)"] -- "ses coups" --> S["Serveur Node.js<br/>WebSocket /ws<br/>+ arbitre (game.js)"]
+  J2["Joueur 2"] -- "ses coups" --> S
+  J3["Joueur 3"] -- "ses coups" --> S
+  S -- "état de la partie" --> J1
+  S -- "état de la partie" --> J2
+  S -- "état de la partie" --> J3
 ```
 
-- **Le serveur** (`server.js`) sert la page et relaie, pour chaque partie, la « présence » de chaque personne connectée : un petit objet JSON de 4 Ko au plus. Il ne connaît pas les règles du jeu.
-- **L'hôte**, c'est-à-dire celui qui crée la partie, arbitre dans son navigateur. Il valide les coups, compte les points et publie l'état de la partie dans sa présence.
-- **Les autres joueurs** publient leurs coups (lettre, langue au chat, proposition) dans leur présence. L'hôte les applique s'ils respectent les règles.
+- **Le serveur** (`server.js`) sert la page et relaie, pour chaque partie, la « présence » de chaque personne connectée : un petit objet JSON de 4 Ko au plus.
+- **L'arbitre** (`game.js`) tourne sur le serveur. Il lit les coups des joueurs (lettre, langue au chat, proposition), applique les règles, compte les points et publie l'état de la partie. La partie continue donc même si un joueur, hôte compris, ferme son écran.
+- **L'hôte** est celui qui a créé la partie : il règle et lance la partie, et peut passer le tour d'un joueur absent. S'il s'en va, le premier joueur présent devient hôte ; il reprend ce rôle à son retour.
+- **La liste des pays** (`public/game-data.js`) est partagée entre la page et le serveur.
 - **Le protocole WebSocket** est écrit à la main dans `websocket.js` (RFC 6455) : poignée de main, trames, fragmentation, ping/pong, fermeture.
-- **La reconnexion** est automatique. Un joueur qui recharge sa page retrouve sa place s'il revient avec le même pseudo. Si l'hôte recharge, « Reprendre ma partie » relance la même partie.
+- **La reconnexion** est automatique. Un joueur qui recharge sa page retrouve sa place s'il revient avec le même pseudo. 
 
 ### Fichiers
 
 | Fichier | Rôle |
 |---|---|
 | `server.js` | Serveur HTTP (page du jeu, `/healthz`) et relais des parties (`/ws`) |
+| `game.js` | Arbitre des parties en ligne (règles, points, éliminations) |
+| `public/game-data.js` | Liste des pays et capitales, partagée par la page et le serveur |
 | `websocket.js` | Implémentation WebSocket sans dépendance |
 | `public/index.html` | Le jeu (interface et règles) |
 | `public/room-client.js` | Connexion temps réel côté navigateur, avec reconnexion |
@@ -126,5 +129,6 @@ flowchart LR
 ### Limites
 
 - **Joueurs :** 8 au maximum par partie, et 16 personnes connectées en comptant les spectateurs.
-- **Si l'hôte quitte :** la partie est en pause jusqu'à son retour. L'hôte peut passer le tour d'un joueur absent.
-- **Redémarrage du serveur :** il ne garde rien sur disque. S'il redémarre, l'hôte relance la partie avec « Reprendre ma partie », car l'état est sauvegardé dans son navigateur.
+- **Joueur absent :** quand c'est son tour, la partie l'attend ; l'hôte peut passer son tour.
+- **Partie abandonnée :** une partie sans personne est supprimée après 30 minutes.
+- **Redémarrage du serveur :** les parties sont gardées en mémoire, pas sur disque. Un redéploiement ou une mise en veille de Render efface les parties en cours : il faut en créer une nouvelle.

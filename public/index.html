@@ -173,7 +173,7 @@ button{touch-action:manipulation}
     </div>
 
     <div class="view" id="o-game" hidden>
-      <p class="fb cat-fb" id="o-banner" hidden>L'hôte n'est plus connecté. La partie reprendra quand il reviendra.</p>
+      <p class="fb cat-fb" id="o-banner" hidden></p>
       <div>
         <ul class="score" id="o-score"></ul>
         <p class="meta" id="o-limtxt" style="margin-top:8px"></p>
@@ -377,67 +377,9 @@ button{touch-action:manipulation}
   </div>
 </div>
 
+<script src="game-data.js"></script>
 <script src="room-client.js"></script>
 <script>
-const RAW = [
-// [pays, capitale, continent, alias pays, alias capitale]
-["Sénégal","Dakar","Afrique"],["Mali","Bamako","Afrique"],["Mauritanie","Nouakchott","Afrique"],["Guinée","Conakry","Afrique"],
-["Gambie","Banjul","Afrique"],["Guinée-Bissau","Bissau","Afrique"],["Cap-Vert","Praia","Afrique",["Cabo Verde"]],
-["Côte d'Ivoire","Yamoussoukro","Afrique"],["Burkina Faso","Ouagadougou","Afrique",["Burkina"]],["Niger","Niamey","Afrique"],
-["Nigeria","Abuja","Afrique",["Nigéria"]],["Ghana","Accra","Afrique"],["Togo","Lomé","Afrique"],["Bénin","Porto-Novo","Afrique"],
-["Sierra Leone","Freetown","Afrique"],["Liberia","Monrovia","Afrique",["Libéria"]],["Cameroun","Yaoundé","Afrique"],
-["Tchad","N'Djamena","Afrique",[],["Ndjamena"]],["Gabon","Libreville","Afrique"],["Congo","Brazzaville","Afrique",["République du Congo","Congo-Brazzaville"]],
-["RD Congo","Kinshasa","Afrique",["RDC","République démocratique du Congo","Congo-Kinshasa"]],["Centrafrique","Bangui","Afrique",["République centrafricaine"]],
-["Guinée équatoriale","Malabo","Afrique"],["Maroc","Rabat","Afrique"],["Algérie","Alger","Afrique"],["Tunisie","Tunis","Afrique"],
-["Libye","Tripoli","Afrique"],["Égypte","Le Caire","Afrique",[],["Caire"]],["Soudan","Khartoum","Afrique"],["Soudan du Sud","Djouba","Afrique",[],["Juba"]],
-["Éthiopie","Addis-Abeba","Afrique"],["Érythrée","Asmara","Afrique"],["Djibouti","Djibouti","Afrique"],["Somalie","Mogadiscio","Afrique"],
-["Kenya","Nairobi","Afrique"],["Ouganda","Kampala","Afrique"],["Rwanda","Kigali","Afrique"],["Burundi","Gitega","Afrique"],
-["Tanzanie","Dodoma","Afrique"],["Angola","Luanda","Afrique"],["Zambie","Lusaka","Afrique"],["Malawi","Lilongwe","Afrique"],
-["Zimbabwe","Harare","Afrique"],["Mozambique","Maputo","Afrique"],["Madagascar","Antananarivo","Afrique",[],["Tananarive"]],
-["Afrique du Sud","Pretoria","Afrique",[],["Le Cap","Bloemfontein"]],["Namibie","Windhoek","Afrique"],["Botswana","Gaborone","Afrique"],
-["Lesotho","Maseru","Afrique"],["Eswatini","Mbabane","Afrique",["Swaziland"]],["Maurice","Port-Louis","Afrique",["Île Maurice"]],
-["Comores","Moroni","Afrique"],["Seychelles","Victoria","Afrique"],["Sao Tomé-et-Principe","Sao Tomé","Afrique"],
-["France","Paris","Europe"],["Allemagne","Berlin","Europe"],["Espagne","Madrid","Europe"],["Portugal","Lisbonne","Europe"],
-["Italie","Rome","Europe"],["Royaume-Uni","Londres","Europe",["Grande-Bretagne","Angleterre"]],["Irlande","Dublin","Europe"],
-["Belgique","Bruxelles","Europe"],["Pays-Bas","Amsterdam","Europe",["Hollande"]],["Luxembourg","Luxembourg","Europe"],
-["Suisse","Berne","Europe"],["Autriche","Vienne","Europe"],["Pologne","Varsovie","Europe"],["Tchéquie","Prague","Europe",["République tchèque"]],
-["Slovaquie","Bratislava","Europe"],["Hongrie","Budapest","Europe"],["Roumanie","Bucarest","Europe"],["Bulgarie","Sofia","Europe"],
-["Grèce","Athènes","Europe"],["Croatie","Zagreb","Europe"],["Serbie","Belgrade","Europe"],["Slovénie","Ljubljana","Europe"],
-["Bosnie-Herzégovine","Sarajevo","Europe",["Bosnie"]],["Monténégro","Podgorica","Europe"],["Albanie","Tirana","Europe"],
-["Macédoine du Nord","Skopje","Europe",["Macédoine"]],["Kosovo","Pristina","Europe"],["Danemark","Copenhague","Europe"],["Suède","Stockholm","Europe"],
-["Norvège","Oslo","Europe"],["Finlande","Helsinki","Europe"],["Islande","Reykjavik","Europe"],["Estonie","Tallinn","Europe"],
-["Lettonie","Riga","Europe"],["Lituanie","Vilnius","Europe"],["Ukraine","Kiev","Europe",[],["Kyiv"]],
-["Biélorussie","Minsk","Europe",["Bélarus"]],["Moldavie","Chisinau","Europe",["Moldova"]],["Russie","Moscou","Europe"],
-["Malte","La Valette","Europe",[],["Valette","Valletta"]],["Chypre","Nicosie","Europe"],["Monaco","Monaco","Europe"],
-["Andorre","Andorre-la-Vieille","Europe"],["Liechtenstein","Vaduz","Europe"],["Saint-Marin","Saint-Marin","Europe"],["Vatican","Vatican","Europe"],
-["Chine","Pékin","Asie",[],["Beijing"]],["Japon","Tokyo","Asie"],["Corée du Sud","Séoul","Asie"],["Corée du Nord","Pyongyang","Asie"],
-["Inde","New Delhi","Asie",[],["Delhi"]],["Pakistan","Islamabad","Asie"],["Bangladesh","Dacca","Asie",[],["Dhaka"]],
-["Népal","Katmandou","Asie"],["Bhoutan","Thimphou","Asie"],["Sri Lanka","Colombo","Asie",[],["Sri Jayawardenapura Kotte"]],["Maldives","Malé","Asie"],
-["Thaïlande","Bangkok","Asie"],["Viêt Nam","Hanoï","Asie",["Vietnam"]],["Cambodge","Phnom Penh","Asie"],
-["Laos","Vientiane","Asie"],["Birmanie","Naypyidaw","Asie",["Myanmar"]],["Malaisie","Kuala Lumpur","Asie"],["Singapour","Singapour","Asie"],
-["Indonésie","Jakarta","Asie"],["Philippines","Manille","Asie"],["Brunei","Bandar Seri Begawan","Asie"],["Timor oriental","Dili","Asie",["Timor-Leste"]],
-["Mongolie","Oulan-Bator","Asie"],["Kazakhstan","Astana","Asie"],["Ouzbékistan","Tachkent","Asie"],["Kirghizistan","Bichkek","Asie"],
-["Tadjikistan","Douchanbé","Asie"],["Turkménistan","Achgabat","Asie"],["Afghanistan","Kaboul","Asie"],["Iran","Téhéran","Asie"],["Irak","Bagdad","Asie"],
-["Arabie saoudite","Riyad","Asie"],["Émirats arabes unis","Abou Dabi","Asie",["Émirats"],["Abu Dhabi"]],["Qatar","Doha","Asie"],
-["Bahreïn","Manama","Asie"],["Koweït","Koweït","Asie"],["Oman","Mascate","Asie"],["Yémen","Sanaa","Asie"],["Jordanie","Amman","Asie"],["Liban","Beyrouth","Asie"],
-["Syrie","Damas","Asie"],["Israël","Jérusalem","Asie"],["Palestine","Ramallah","Asie"],["Turquie","Ankara","Asie"],["Géorgie","Tbilissi","Asie"],["Arménie","Erevan","Asie"],["Azerbaïdjan","Bakou","Asie"],
-["États-Unis","Washington","Amériques",["USA","Amérique"]],["Canada","Ottawa","Amériques"],["Mexique","Mexico","Amériques"],
-["Cuba","La Havane","Amériques",[],["Havane"]],["Haïti","Port-au-Prince","Amériques"],["République dominicaine","Saint-Domingue","Amériques"],
-["Jamaïque","Kingston","Amériques"],["Bahamas","Nassau","Amériques"],["Barbade","Bridgetown","Amériques"],["Trinité-et-Tobago","Port-d'Espagne","Amériques"],
-["Grenade","Saint-Georges","Amériques"],["Dominique","Roseau","Amériques"],["Sainte-Lucie","Castries","Amériques"],
-["Saint-Vincent-et-les-Grenadines","Kingstown","Amériques"],["Saint-Christophe-et-Niévès","Basseterre","Amériques"],["Antigua-et-Barbuda","Saint John's","Amériques"],
-["Belize","Belmopan","Amériques"],["Guatemala","Guatemala","Amériques"],["Honduras","Tegucigalpa","Amériques"],
-["Salvador","San Salvador","Amériques",["El Salvador"]],["Nicaragua","Managua","Amériques"],["Costa Rica","San José","Amériques"],
-["Panama","Panama","Amériques"],["Colombie","Bogota","Amériques"],["Venezuela","Caracas","Amériques"],["Équateur","Quito","Amériques"],
-["Pérou","Lima","Amériques"],["Bolivie","Sucre","Amériques",[],["La Paz"]],["Chili","Santiago","Amériques"],["Argentine","Buenos Aires","Amériques"],
-["Uruguay","Montevideo","Amériques"],["Paraguay","Asuncion","Amériques"],["Brésil","Brasilia","Amériques"],["Guyana","Georgetown","Amériques"],
-["Suriname","Paramaribo","Amériques"],
-["Australie","Canberra","Océanie"],["Nouvelle-Zélande","Wellington","Océanie"],["Papouasie-Nouvelle-Guinée","Port Moresby","Océanie"],
-["Fidji","Suva","Océanie"],["Samoa","Apia","Océanie"],["Vanuatu","Port-Vila","Océanie"],["Tonga","Nuku'alofa","Océanie"],
-["Îles Salomon","Honiara","Océanie",["Salomon"]],["Kiribati","Tarawa","Océanie"],["Tuvalu","Funafuti","Océanie"],["Nauru","Yaren","Océanie"],
-["Palaos","Ngerulmud","Océanie"],["Micronésie","Palikir","Océanie"],["Îles Marshall","Majuro","Océanie",["Marshall"]]
-];
-const DATA = RAW.map(([p,c,k,ap=[],ac=[]])=>({p,c,k,ap,ac}));
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -463,15 +405,6 @@ function showTab(t){
 $("t-ligne").onclick=()=>showTab("ligne"); $("t-amis").onclick=()=>showTab("amis"); $("t-solo").onclick=()=>showTab("solo");
 
 /* ================= ENTRE AMIS ================= */
-const key = s => s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z]/g,"");
-function buildNames(theme){
-  const m = new Map();
-  DATA.forEach(d=>{
-    const list = theme==="pays" ? [d.p,...d.ap] : [d.c,...d.ac];
-    list.forEach(n=>{ if(n===n.toUpperCase()) return; const k=key(n); if(k&&!m.has(k)) m.set(k,list[0]); });
-  });
-  return m;
-}
 const minus = n => n<0 ? "−"+Math.abs(n) : String(n);
 
 let S = store.get("lac-setup") || {names:["Joueur 1","Joueur 2","Joueur 3"], pen:10, lim:30, theme:"pays"};
@@ -726,21 +659,22 @@ $("chips").addEventListener("click",e=>{
 });
 
 /* ================= EN LIGNE ================= */
-/* L'hôte garde l'état de la partie et le diffuse dans sa « présence » ;
-   chaque joueur envoie ses coups dans la sienne, et l'hôte les valide. */
-const O = {R:null, room:null, nick:"", code:"", host:false, me:null, seq:0, seen:{}, G:null, st:null, lastSt:null,
-           hostGone:false, pendV:-1, pendUntil:0, lobbyKey:"", peers:[], conn:true, lastW:""};
-const NAMES_CACHE = {};
-const namesFor = th => NAMES_CACHE[th] || (NAMES_CACHE[th] = buildNames(th));
-const cleanNick = s => String(s||"").replace(/[\u0000-\u001f\u007f-\u009f­​-‏‪-‮⁠-⁤﻿]/g,"").trim().slice(0,16);
+/* Le serveur arbitre la partie et publie son état (la « présence » du pair « arbitre »).
+   Chaque joueur envoie ses coups dans sa propre présence. L'hôte (celui qui a créé la
+   partie, ou le premier joueur présent s'il est parti) règle et lance la partie. */
+const O = {R:null, room:null, nick:"", code:"", me:null, seq:0, st:null, lastSt:null,
+           lost:false, pendV:-1, pendUntil:0, peers:[], conn:true, lastW:"", lastPh:null, wasMyTurn:false};
+const cleanNick = s => String(s||"").replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g,"").trim().slice(0,16);
 const CODE_CH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const genCode = () => Array.from({length:4},()=>CODE_CH[Math.floor(Math.random()*CODE_CH.length)]).join("");
+const isAdmin = () => !!(O.st && O.me && O.st.admin === O.me);
 function oShow(id){ ["o-na","o-home","o-lobby","o-game"].forEach(x=>$(x).hidden = x!==id); }
 function oErr(msg){ const e=$("o-err"); e.textContent=msg||""; e.hidden=!msg; }
 
 $("o-nick").value = store.get("lac-nick") || "";
 $("o-nick").oninput = e => store.set("lac-nick", e.target.value);
 $("o-kb").innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(c=>`<button type="button" data-l="${c}">${c}</button>`).join("");
+store.set("lac-host", null); // ancienne version, quand l'hôte gardait la partie
 
 function needNick(){
   O.nick = cleanNick($("o-nick").value);
@@ -750,39 +684,31 @@ function needNick(){
 function oHome(){
   O.room = null;
   oShow(O.R ? "o-home" : "o-na");
-  const h = store.get("lac-host"), c = store.get("lac-client"), w = $("o-resume-wrap"), b = $("o-resume");
-  if(h && h.code && h.G){ w.hidden=false; b.textContent=`Reprendre ma partie ${h.code}`;
-    b.onclick=()=>{ if(!needNick()) return; O.host=true; O.code=h.code; O.G=h.G; enter(); }; }
-  else if(c && c.code){ w.hidden=false; b.textContent=`Revenir dans la partie ${c.code}`;
-    b.onclick=()=>{ if(!needNick()) return; O.host=false; O.code=c.code; enter(); }; }
+  const c = store.get("lac-client"), w = $("o-resume-wrap"), b = $("o-resume");
+  if(c && c.code){ w.hidden=false; b.textContent=`Revenir dans la partie ${c.code}`;
+    b.onclick=()=>{ if(!needNick()) return; O.code=c.code; enter(false); }; }
   else w.hidden=true;
 }
 
-$("o-create").onclick = () => {
-  if(!needNick()) return;
-  O.host = true; O.code = genCode();
-  O.G = {ph:"lobby", pl:[], pen:S.pen, lim:S.lim, th:S.theme, v:1, cur:0, w:"", wp:[], ch:null, end:null, used:[]};
-  enter();
-};
+$("o-create").onclick = () => { if(!needNick()) return; O.code = genCode(); enter(true); };
 $("o-jform").addEventListener("submit", e => {
   e.preventDefault();
   if(!needNick()) return;
   const c = $("o-code").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
   if(c.length!==4){ oErr("Le code fait 4 caractères (lettres et chiffres)."); return; }
-  O.host = false; O.code = c; enter();
+  O.code = c; enter(false);
 });
 
-async function enter(){
+async function enter(create){
   oErr("");
   let room;
   try { room = await O.R.join("lac-"+O.code.toLowerCase()); }
-  catch(e){ oErr(e && e.code==="not_permitted" ? "Impossible d'entrer dans cette partie." : (e && e.code==="limit_reached" ? (e.message||"La partie est complète.") : "Le serveur ne répond pas. S'il était en veille, il démarre : réessaie dans 30 secondes.")); return; }
-  O.room = room; O.seen = {}; O.lobbyKey = ""; O.st = null; O.lastSt = null; O.pendV = -1; O.hostGone = false;
-  try { await room.presence({nick:O.nick, host:O.host?true:null, act:null, st:O.host?JSON.parse(JSON.stringify(O.G)):null}); } catch(e){}
-  if(O.host){
-    store.set("lac-host",{code:O.code, G:O.G}); store.set("lac-client",null);
-    $("o-pen").value=O.G.pen; $("o-lim").value=O.G.lim; $("o-theme").value=O.G.th;
-  } else store.set("lac-client",{code:O.code});
+  catch(e){ oErr(e && e.code==="limit_reached" ? (e.message||"La partie est complète.") : "Le serveur ne répond pas. S'il était en veille, il démarre : réessaie dans 30 secondes."); return; }
+  O.room = room; O.st = null; O.lastSt = null; O.lost = false; O.pendV = -1; O.lastPh = null;
+  const p = {nick:O.nick, act:null};
+  if(create){ p.create = true; p.cfg = {pen:S.pen, lim:S.lim, th:S.theme}; }
+  try { await room.presence(p); } catch(e){}
+  store.set("lac-client",{code:O.code});
   room.onPeers(onPeers, () => { oHome(); oErr("La connexion à la partie a été perdue. Rejoins-la avec le même code."); });
   room.onConnection(c => { O.conn = c; oRender(); });
   oRender();
@@ -790,135 +716,20 @@ async function enter(){
 
 function onPeers(ch){
   if(!O.room) return;
-  const peers = ch.peers; O.peers = peers;
+  const peers = ch.peers;
+  O.peers = peers.filter(p=>p.peer!=="arbitre");
   const mine = peers.find(p=>p.sameTab); if(mine) O.me = mine.peer;
-  if(O.host){ hostProcess(peers); O.st = O.G; }
-  else {
-    const h = peers.find(p=>!p.sameTab && p.presence && p.presence.host===true && p.presence.st && typeof p.presence.st==="object" && Array.isArray(p.presence.st.pl));
-    if(h){ O.st = h.presence.st; O.lastSt = O.st; O.hostGone = false; }
-    else { O.st = O.lastSt; O.hostGone = !!O.lastSt; }
-  }
+  const h = peers.find(p=>p.peer==="arbitre" && p.presence && p.presence.host===true && p.presence.st && Array.isArray(p.presence.st.pl));
+  if(h){ O.st = h.presence.st; O.lastSt = O.st; O.lost = false; }
+  else { O.st = O.lastSt; O.lost = !!O.lastSt; }
   oRender();
 }
 
-/* --- Côté hôte --- */
-function oNext(i){ const P=O.G.pl, n=P.length; for(let s=1;s<=n;s++){ const j=(i+s)%n; if(!P[j].o) return j; } return i; }
-function bump(){
-  if(!O.G) return;
-  O.G.v++;
-  if(O.room) O.room.presence({st:JSON.parse(JSON.stringify(O.G))}).catch(()=>{});
-  store.set("lac-host",{code:O.code, G:O.G});
-}
-function hostProcess(peers){
-  const G = O.G; let changed = false;
-  if(G.ph==="lobby"){
-    const list = peers.filter(p=>p.kind==="viewer" && p.presence && cleanNick(p.presence.nick))
-      .map(p=>({id:p.peer, n:cleanNick(p.presence.nick)}));
-    list.sort((a,b)=> a.id===O.me ? -1 : b.id===O.me ? 1 : 0);
-    const k = JSON.stringify(list.slice(0,8));
-    if(k!==O.lobbyKey){ O.lobbyKey=k; G.pl = list.slice(0,8).map(x=>({id:x.id, n:x.n, p:0, o:false, a:false})); changed = true; }
-    peers.forEach(p=>{ const a=p.presence&&p.presence.act; O.seen[p.peer] = Math.max(O.seen[p.peer]||0, a&&typeof a.n==="number"?a.n:0); });
-    if(changed) bump();
-    return;
-  }
-  const present = new Set(peers.map(p=>p.peer));
-  // Un joueur qui a rechargé sa page revient avec le même pseudo : on lui rend sa place.
-  peers.forEach(p=>{
-    if(G.pl.some(x=>x.id===p.peer)) return;
-    const n = cleanNick(p.presence && p.presence.nick); if(!n) return;
-    const seat = G.pl.find(x=>!present.has(x.id) && x.n===n);
-    if(seat){ seat.id = p.peer; const a=p.presence.act; O.seen[p.peer] = a&&typeof a.n==="number"?a.n:0; changed = true; }
-  });
-  peers.forEach(p=>{
-    if(p.sameTab) return;
-    const a = p.presence && p.presence.act;
-    const n = a && typeof a.n==="number" ? a.n : 0;
-    if(!(p.peer in O.seen)){ O.seen[p.peer] = n; return; }
-    if(n <= O.seen[p.peer]) return;
-    O.seen[p.peer] = n;
-    const idx = G.pl.findIndex(x=>x.id===p.peer);
-    if(idx>=0 && applyAct(idx, a)) changed = true;
-  });
-  G.pl.forEach(x=>{ const ab = !present.has(x.id); if(x.a!==ab){ x.a=ab; changed=true; } });
-  if(changed) bump();
-}
-function oEndRound(loser, m, c){
-  const G=O.G, P=G.pl, p=P[loser];
-  p.p -= G.pen; if(p.p <= -G.lim) p.o = true;
-  const s = `${p.n} perd ${G.pen} points (total ${minus(p.p)}).${p.o?` ${p.n} est éliminé·e !`:""}`;
-  const th = G.th==="pays"?"pays":"capitale", mm = matchesIn(namesFor(G.th), G.w, 6, G.used || []);
-  const ex = G.w ? (mm.total ? `Il fallait penser à : ${mm.list.join(", ")}${mm.total>mm.list.length?"…":""}` : `Aucun ${th} ne commence par ${G.w}.`) : "";
-  G.end = {l:loser, m, s, c, ex};
-  G.ph = P.filter(x=>!x.o).length<=1 ? "over" : "end";
-}
-function applyAct(i, a){
-  const G=O.G, P=G.pl, N=namesFor(G.th);
-  if(!a || typeof a.t!=="string") return false;
-  if(!Array.isArray(G.used)) G.used = [];
-  // Coup d'un autre joueur envoyé quand la partie était dans un autre état : ignoré.
-  if(a.ph !== undefined && (a.ph !== G.ph || a.wl !== G.w.length)) return false;
-  const v = a.v, th = G.th==="pays"?"pays":"capitale";
-  switch(a.t){
-    case "l":
-      if(G.ph!=="play" || i!==G.cur || typeof v!=="string" || !/^[A-Z]$/.test(v) || G.w.length>=40) return false;
-      G.w += v; G.wp.push(i);
-      if(N.has(G.w.toLowerCase()) && !G.used.includes(N.get(G.w.toLowerCase()))){
-        G.used.push(N.get(G.w.toLowerCase()));
-        oEndRound(i, `${P[i].n} a complété ${N.get(G.w.toLowerCase())} !`, "ko");
-      }
-      else G.cur = oNext(i);
-      return true;
-    case "u":
-      if(G.ph!=="play" || !G.w || G.wp[G.wp.length-1]!==i) return false;
-      G.w = G.w.slice(0,-1); G.cur = G.wp.pop(); return true;
-    case "c":
-      if(G.ph!=="play" || i!==G.cur || !G.w) return false;
-      { const prev = G.wp[G.wp.length-1]; G.ch = {d:i, t: prev!==i && P[prev] && !P[prev].o ? prev : oNext(i)}; G.ph = "chal"; return true; }
-    case "b":
-      if(G.ph!=="chal" || i!==G.ch.d) return false;
-      G.ph = "play"; G.ch = null; return true;
-    case "g": {
-      if(G.ph!=="chal" || i!==G.ch.t || typeof v!=="string" || !v.trim()) return false;
-      const g = v.trim().slice(0,60), k = key(g), w = G.w.toLowerCase();
-      if(N.has(k) && G.used.includes(N.get(k))) oEndRound(i, `${N.get(k)} a déjà été trouvé dans cette partie : il ne compte plus.`, "ko");
-      else if(N.has(k) && k.startsWith(w)){ G.used.push(N.get(k)); oEndRound(G.ch.d, `${P[i].n} a trouvé ${N.get(k)} !`, "ok"); }
-      else if(N.has(k)) oEndRound(i, `${N.get(k)} ne commence pas par ${G.w}.`, "ko");
-      else oEndRound(i, `« ${g} » n'est pas un ${th} de la liste.`, "ko");
-      return true; }
-    case "x":
-      if(G.ph!=="chal" || i!==G.ch.t) return false;
-      oEndRound(i, `${P[i].n} ne trouve pas de ${th} qui commence par ${G.w}.`, "ko"); return true;
-    case "n":
-      if(G.ph!=="end") return false;
-      G.w=""; G.wp=[]; G.cur=oNext(G.end.l); G.ph="play"; G.end=null; G.ch=null; return true;
-  }
-  return false;
-}
-function hostStart(){
-  const G=O.G; if(!G || G.pl.length<2) return;
-  G.pl.forEach(x=>{x.p=0; x.o=false;});
-  G.used = [];
-  G.ph="play"; G.cur=0; G.w=""; G.wp=[]; G.ch=null; G.end=null;
-  bump(); oRender();
-}
-$("o-start").onclick = hostStart;
-$("o-replay").onclick = hostStart;
-$("o-tolobby").onclick = () => { const G=O.G; if(!G) return; G.ph="lobby"; G.w=""; G.wp=[]; G.ch=null; G.end=null; O.lobbyKey=""; hostProcess(O.peers); bump(); oRender(); };
-$("o-skip").onclick = () => { const G=O.G; if(!O.host||!G||G.ph!=="play") return; G.cur=oNext(G.cur); bump(); oRender(); };
-$("o-pen").oninput = e => { if(O.host&&O.G&&O.G.ph==="lobby"){ O.G.pen=Math.max(1,+e.target.value||10); bump(); } };
-$("o-lim").oninput = e => { if(O.host&&O.G&&O.G.ph==="lobby"){ O.G.lim=Math.max(1,+e.target.value||30); bump(); } };
-$("o-theme").onchange = e => { if(O.host&&O.G&&O.G.ph==="lobby"){ O.G.th=e.target.value==="cap"?"cap":"pays"; bump(); } };
-
-/* --- Coups d'un joueur --- */
+/* --- Coups --- */
 function act(t, v){
-  if(O.host){
-    const i = O.G.pl.findIndex(x=>x.id===O.me); if(i<0) return;
-    if(applyAct(i,{t,v})) bump();
-    oRender(); return;
-  }
-  if(!O.room || !O.st) return;
+  if(!O.room || !O.st || O.lost) return;
   O.seq++; O.pendV = O.st.v; O.pendUntil = Date.now()+4000;
-  // On joint l'état vu au moment du coup : l'hôte refuse un coup arrivé en retard.
+  // On joint l'état vu au moment du coup : le serveur refuse un coup arrivé en retard.
   O.room.presence({act:{n:O.seq, t, v: v===undefined ? null : v, ph:O.st.ph, wl:String(O.st.w||"").length}}).catch(()=>{});
   setTimeout(oRender, 4100); oRender();
 }
@@ -929,6 +740,14 @@ $("o-back").onclick = () => act("b");
 $("o-giveup").onclick = () => act("x");
 $("o-next").onclick = () => act("n");
 $("o-gform").addEventListener("submit", e => { e.preventDefault(); const g=$("o-guess").value.trim(); if(g){ act("g", g.slice(0,60)); $("o-guess").value=""; } });
+// Réservé à l'hôte
+$("o-start").onclick = () => act("s");
+$("o-replay").onclick = () => act("r");
+$("o-tolobby").onclick = () => act("o");
+$("o-skip").onclick = () => act("k");
+const sendSettings = () => act("p", {pen:+$("o-pen").value||10, lim:+$("o-lim").value||30, th:$("o-theme").value});
+$("o-pen").onchange = sendSettings; $("o-lim").onchange = sendSettings; $("o-theme").onchange = sendSettings;
+
 document.addEventListener("keydown", e => {
   if($("v-ligne").hidden || $("o-game").hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if(/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
@@ -946,15 +765,15 @@ $("o-link").onclick = () => {
 };
 function leaveOnline(){
   if(O.room) O.room.leave().catch(()=>{});
-  store.set(O.host?"lac-host":"lac-client", null);
-  O.host=false; O.G=null; O.st=null; O.lastSt=null;
+  store.set("lac-client", null);
+  O.st=null; O.lastSt=null;
   oHome();
 }
 ["o-leave1","o-leave2"].forEach(id=>{
   let t=null; const b=$(id);
   b.onclick=()=>{
     if(b.dataset.armed){ clearTimeout(t); delete b.dataset.armed; b.textContent="Quitter la partie"; leaveOnline(); return; }
-    b.dataset.armed="1"; b.textContent = O.host ? "Touche encore : la partie s'arrêtera pour tous" : "Touche encore pour confirmer";
+    b.dataset.armed="1"; b.textContent="Touche encore pour confirmer";
     t=setTimeout(()=>{ delete b.dataset.armed; b.textContent="Quitter la partie"; },3000);
   };
 });
@@ -969,26 +788,32 @@ function oRender(){
 function renderLobby(st){
   $("o-codeshow").textContent = O.code;
   const pl = st && Array.isArray(st.pl) ? st.pl : [];
+  const admin = isAdmin();
   $("o-plist").innerHTML = pl.length
-    ? pl.map((x,i)=>`<li><span>${esc(x.n)}</span><span class="meta">${[x.id===O.me?"toi":"", i===0?"hôte":""].filter(Boolean).join(" · ")}</span></li>`).join("")
+    ? pl.map(x=>`<li><span>${esc(x.n)}</span><span class="meta">${[x.id===O.me?"toi":"", x.id===st.admin?"hôte":""].filter(Boolean).join(" · ")}</span></li>`).join("")
     : `<li><span class="meta">Personne pour l'instant.</span></li>`;
-  $("o-hostset").hidden = !O.host;
+  $("o-hostset").hidden = !admin;
+  if(st && admin){
+    if(document.activeElement!==$("o-pen")) $("o-pen").value = st.pen;
+    if(document.activeElement!==$("o-lim")) $("o-lim").value = st.lim;
+    if(document.activeElement!==$("o-theme")) $("o-theme").value = st.th;
+  }
   $("o-start").disabled = pl.length<2;
-  $("o-wait").textContent = O.host
-    ? (pl.length<2 ? "Donne le code à tes amis. Il faut au moins 2 joueurs." : `${pl.length} joueurs prêts (8 au maximum).`)
-    : (st ? `Paramètres : ${st.pen} points perdus par erreur, éliminé à ${minus(-st.lim)}, ${st.th==="pays"?"pays":"capitales"}. L'hôte va lancer la partie.`
-          : "En attente de l'hôte… Si rien ne s'affiche, vérifie le code.");
+  $("o-wait").textContent = O.lost ? "La partie n'existe plus sur le serveur (il a peut-être redémarré). Quittez et créez-en une nouvelle."
+    : admin ? (pl.length<2 ? "Donne le code à tes amis. Il faut au moins 2 joueurs." : `${pl.length} joueurs prêts (8 au maximum).`)
+    : st ? `Paramètres : ${st.pen} points perdus par erreur, éliminé à ${minus(-st.lim)}, ${st.th==="pays"?"pays":"capitales"}. L'hôte va lancer la partie.`
+    : "Aucune partie avec ce code pour l'instant. Vérifie le code, ou attends que l'hôte la crée.";
 }
 function renderOGame(st){
   const P = st.pl, me = P.findIndex(x=>x.id===O.me), th = st.th==="pays"?"pays":"capitale";
   const pending = O.pendV===st.v && Date.now()<O.pendUntil;
-  const myTurnNow = st.ph==="play" && me===st.cur;
+  const admin = isAdmin();
   if(O.lastPh && O.lastPh!==st.ph) cooldown($("o-card"));
   O.lastPh = st.ph;
-  queueMicrotask(()=>{ O.wasMyTurn = myTurnNow; });
-  const can = !O.hostGone && !pending && me>=0 && O.conn!==false;
+  const can = !O.lost && !pending && me>=0 && O.conn!==false;
   const name = i => (P[i] && P[i].n) || "?";
-  $("o-banner").hidden = !O.hostGone;
+  $("o-banner").hidden = !O.lost;
+  $("o-banner").textContent = "La partie n'existe plus sur le serveur (il a peut-être redémarré). Quittez et créez-en une nouvelle.";
   $("o-score").innerHTML = P.map((x,i)=>`<li class="${i===st.cur&&st.ph==="play"?"now":""} ${x.o?"out":""}"><span>${esc(x.n)}${i===me?" (toi)":""}${x.a?" · absent":""}</span><b>${minus(x.p)}</b></li>`).join("");
   $("o-limtxt").textContent = `${st.pen} points perdus par erreur · éliminé à ${minus(-st.lim)}${me<0?" · tu regardes la partie":""}`;
   $("o-used").textContent = usedText(Array.isArray(st.used) ? st.used.filter(x=>typeof x==="string") : [], th);
@@ -998,16 +823,16 @@ function renderOGame(st){
   $("o-last").textContent = st.wp && st.wp.length ? `Dernière lettre : ${name(st.wp[st.wp.length-1])}` : `On forme le nom d'un ${th}.`;
   ["play","chal","end","over"].forEach(ph=>$("op-"+ph).hidden = st.ph!==ph);
 
+  const myTurnNow = st.ph==="play" && me===st.cur;
   if(st.ph==="play"){
-    const my = me===st.cur;
-    if(my && !O.wasMyTurn) kbLock(st.w ? 300 : 700);
-    $("o-ask").textContent = my ? "À toi de jouer" : "Au tour de";
+    if(myTurnNow && !O.wasMyTurn) kbLock(st.w ? 300 : 700);
+    $("o-ask").textContent = myTurnNow ? "À toi de jouer" : "Au tour de";
     $("o-turn").textContent = name(st.cur);
-    $("o-kb").querySelectorAll("button").forEach(b=>b.disabled = !(can&&my));
+    $("o-kb").querySelectorAll("button").forEach(b=>b.disabled = !(can&&myTurnNow));
     $("o-undo").disabled = !(can && st.wp && st.wp[st.wp.length-1]===me);
-    $("o-cat").disabled = !(can && my && w);
+    $("o-cat").disabled = !(can && myTurnNow && w);
     const absent = P[st.cur] && P[st.cur].a;
-    $("o-skip").hidden = !(O.host && absent);
+    $("o-skip").hidden = !(admin && absent);
     $("o-skip").textContent = `Passer le tour de ${name(st.cur)}`;
   } else if(st.ph==="chal" && st.ch){
     const {d,t} = st.ch;
@@ -1032,9 +857,11 @@ function renderOGame(st){
       $("o-ask").textContent = "Fin de la partie";
       $("o-turn").textContent = win ? `${win.n} gagne !` : "Partie terminée";
       fill($("o-overmsg"), win ? ` ${win.n} est le dernier joueur en jeu. Bravo !` : "");
-      $("o-overhost").hidden = !O.host; $("o-overwait").hidden = O.host;
+      $("o-overhost").hidden = !admin; $("o-overwait").hidden = admin;
+      $("o-replay").disabled = !can; $("o-tolobby").disabled = !can;
     }
   }
+  O.wasMyTurn = myTurnNow;
   const n = O.peers.length;
   $("o-conn").textContent = `${O.conn===false?"Reconnexion…":"Connecté"} · partie ${O.code} · ${n} personne${n>1?"s":""} sur la partie`;
 }

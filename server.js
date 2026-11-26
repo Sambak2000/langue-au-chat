@@ -2,13 +2,15 @@
 // - sert la page du jeu (dossier public/)
 // - relaie en temps réel la « présence » des joueurs de chaque partie via WebSocket (/ws)
 //
-// Le serveur ne connaît pas les règles : l'hôte de chaque partie arbitre dans son navigateur
-// et publie l'état du jeu dans sa présence ; les autres joueurs y publient leurs coups.
+// - arbitre les parties en ligne (game.js) : les joueurs publient leurs coups dans leur
+//   présence, le serveur applique les règles et publie l'état de la partie.
+//   La partie continue donc même si celui qui l'a créée quitte son écran.
 
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { attachWebSocketServer } = require("./websocket");
+const { createGame, processGame } = require("./game");
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -16,6 +18,8 @@ const PUBLIC_DIR = path.join(__dirname, "public");
 const MAX_ROOMS = 500;            // parties ouvertes en même temps
 const MAX_PEERS_PER_ROOM = 16;    // personnes par partie (8 joueurs + spectateurs)
 const MAX_PRESENCE_BYTES = 4096;  // taille max de l'état publié par une personne
+const GAME_TTL_MS = 30 * 60 * 1000; // une partie sans personne est supprimée après 30 min
+const ARBITER = "arbitre";        // identifiant du serveur dans la liste des personnes
 const ROOM_RE = /^[a-z0-9][a-z0-9_.-]{0,47}$/;
 const PEER_RE = /^[a-z0-9]{8,32}$/;
 
@@ -62,6 +66,8 @@ const server = http.createServer((req, res) => {
 /* ---------- Salles temps réel ---------- */
 // rooms : nom de la partie -> Map(peer -> { ws, presence })
 const rooms = new Map();
+// games : nom de la partie -> état de l'arbitre (voir game.js)
+const games = new Map();
 const wss = attachWebSocketServer(server, { path: "/ws", maxPayload: 8 * 1024 });
 
 const send = (ws, msg) => { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); };
@@ -71,13 +77,30 @@ function isValidPresence(p) {
   try { return Buffer.byteLength(JSON.stringify(p)) <= MAX_PRESENCE_BYTES; } catch { return false; }
 }
 
+// Crée la partie quand son créateur arrive, puis applique les coups reçus.
+function runArbiter(name) {
+  const room = rooms.get(name);
+  if (!room) return;
+  const peers = [...room].map(([peer, c]) => ({ peer, presence: c.presence }));
+  let game = games.get(name);
+  if (!game) {
+    const creator = peers.find((p) => p.presence && p.presence.create === true);
+    if (!creator || games.size >= MAX_ROOMS) return;
+    game = createGame(creator.peer, creator.presence.cfg);
+    games.set(name, game);
+  }
+  game.emptySince = null;
+  processGame(game, peers);
+}
+
 function broadcast(name) {
   const room = rooms.get(name);
   if (!room) return;
-  const msg = JSON.stringify({
-    t: "peers",
-    peers: [...room].map(([peer, c]) => ({ peer, presence: c.presence })),
-  });
+  runArbiter(name);
+  const peers = [...room].map(([peer, c]) => ({ peer, presence: c.presence }));
+  const game = games.get(name);
+  if (game) peers.push({ peer: ARBITER, presence: { host: true, st: game.G } });
+  const msg = JSON.stringify({ t: "peers", peers });
   for (const c of room.values()) if (c.ws.readyState === 1) c.ws.send(msg);
 }
 
@@ -88,8 +111,11 @@ function leaveRoom(ws) {
   ws.room = null;
   if (room && room.get(ws.peer)?.ws === ws) {
     room.delete(ws.peer);
-    if (room.size === 0) rooms.delete(name);
-    else broadcast(name);
+    if (room.size === 0) {
+      rooms.delete(name);
+      const game = games.get(name);
+      if (game) game.emptySince = Date.now();
+    } else broadcast(name);
   }
 }
 
@@ -147,5 +173,13 @@ setInterval(() => {
     ws.ping();
   }
 }, 25000).unref();
+
+// Supprime les parties restées vides trop longtemps.
+setInterval(() => {
+  const now = Date.now();
+  for (const [name, game] of games) {
+    if (!rooms.has(name) && game.emptySince && now - game.emptySince > GAME_TTL_MS) games.delete(name);
+  }
+}, 60 * 1000).unref();
 
 server.listen(PORT, () => console.log(`Langue au chat : http://localhost:${PORT}`));

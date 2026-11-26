@@ -45,7 +45,29 @@ function client(peer) {
     const afterLeave = a.inbox.filter((m) => m.t === "peers").pop();
     assert.strictEqual(afterLeave.peers.length, 1);
 
-    console.log("OK : le serveur sert la page et relaie la présence.");
+    // L'arbitre du serveur : création, lancement, une lettre jouée.
+    const h = await client("hhhhhhhhhh"), j = await client("jjjjjjjjjj");
+    h.ws.send(JSON.stringify({ t: "join", room: "lac-jeu", peer: h.peer, presence: { nick: "Samba", create: true, cfg: { pen: 5 } } }));
+    await wait(100);
+    j.ws.send(JSON.stringify({ t: "join", room: "lac-jeu", peer: j.peer, presence: { nick: "Awa" } }));
+    await wait(100);
+    const state = () => h.inbox.filter((m) => m.t === "peers").pop().peers.find((p) => p.peer === "arbitre").presence.st;
+    assert.strictEqual(state().ph, "lobby");
+    assert.strictEqual(state().pen, 5);
+    assert.strictEqual(state().pl.length, 2);
+    h.ws.send(JSON.stringify({ t: "presence", presence: { nick: "Samba", create: true, act: { n: 1, t: "s", ph: "lobby" } } }));
+    await wait(100);
+    assert.strictEqual(state().ph, "play");
+    h.ws.send(JSON.stringify({ t: "presence", presence: { nick: "Samba", create: true, act: { n: 2, t: "l", v: "M", ph: "play", wl: 0 } } }));
+    await wait(100);
+    assert.strictEqual(state().w, "M");
+    h.ws.close(); // l'hôte part : la partie continue et Awa devient hôte
+    await wait(150);
+    const st = j.inbox.filter((m) => m.t === "peers").pop().peers.find((p) => p.peer === "arbitre").presence.st;
+    assert.strictEqual(st.admin, j.peer);
+    assert.strictEqual(st.ph, "play");
+
+    console.log("OK : le serveur sert la page, relaie la présence et arbitre les parties.");
     process.exitCode = 0;
   } catch (e) {
     console.error("ÉCHEC :", e);
